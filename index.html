@@ -1,0 +1,3743 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script>
+        // Check for local file protocol to prevent CORS errors with Phaser/Firebase
+        if (window.location.protocol === 'file:') {
+            document.addEventListener('DOMContentLoaded', () => {
+                document.body.innerHTML = `
+                    <div style="color: white; text-align: center; padding: 50px; font-family: monospace; background: #111; height: 100vh; box-sizing: border-box;">
+                        <h1 style="color: #ff0000; font-size: 2em; margin-bottom: 20px;">⚠️ Local Server Required</h1>
+                        <p style="font-size: 1.2em; line-height: 1.5;">Modern web games and Firebase modules cannot be run directly from the file system due to strict browser security policies (CORS).</p>
+                        <p style="font-size: 1.2em; line-height: 1.5; margin-top: 20px;">Please use the provided terminal script to start the game properly:</p>
+                        <code style="background: #333; padding: 10px; border-radius: 5px; font-size: 1.2em; display: inline-block; margin-top: 10px;">./run_game.sh</code>
+                        <p style="font-size: 1em; color: #888; margin-top: 30px;">(Or manually start a server, e.g., <code>python3 -m http.server 8000</code>)</p>
+                    </div>
+                `;
+            });
+            throw new Error("Execution halted: Game must be run from a local web server, not via file://");
+        }
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Double Loi Loi</title>
+    <meta name="description" content="Defend Melbourne's beloved neighborhood restaurants in this high-energy 8-bit arcade defense brawler! Celebrate Melbourne food culture by fighting off waves of construction crews using martial arts and heat-seeking spring rolls.">
+    <meta name="keywords" content="Double Loi Loi, Phaser 4, JavaScript Game, Brawler, Beat em up, Retro Game, Web Game, Melbourne">
+    <meta property="og:title" content="Double Loi Loi">
+    <meta property="og:description" content="A retro arcade defense brawler celebrating Melbourne's vibrant food culture. Defend beloved local institutions from the construction mob!">
+    <meta property="og:image" content="https://doubleloiloi.web.app/assets/menu_background_loiloi.png">
+    <meta property="og:type" content="website">
+    <script src="game-config.js?v=18"></script>
+    <script>document.title = window.GameConfig.display.title || "Double Loi Loi";</script>
+    <link rel="icon" type="image/png" href="assets/Punch.png?v=4">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shine: rgba(255, 255, 255, 0.05);
+            --btn-active: rgba(255, 255, 255, 0.3);
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #111;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            /* Remove all flex/padding that fights with Phaser's auto-scale */
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        canvas {
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100svh;
+            overflow: hidden;
+            background: #111;
+        }
+
+
+        /* --- Touch Controls Overlay --- */
+        #touch-controls {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5000;
+            display: none;
+        }
+
+        .show-controls #touch-controls {
+            display: block;
+        }
+
+        /* D-Pad Zone */
+        #dpad-area {
+            position: absolute;
+            bottom: max(30px, env(safe-area-inset-bottom));
+            left: max(30px, env(safe-area-inset-left));
+            width: 18vmin;
+            /* Responsive size */
+            height: 18vmin;
+            min-width: 120px;
+            min-height: 120px;
+            pointer-events: auto;
+            background: var(--glass-bg);
+            border-radius: 50%;
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #dpad-stick {
+            width: 35%;
+            height: 35%;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            position: absolute;
+            transition: transform 0.1s;
+        }
+
+        /* Action Buttons Cluster */
+        #actions-area {
+            position: absolute;
+            bottom: max(20px, env(safe-area-inset-bottom));
+            right: max(20px, env(safe-area-inset-right));
+            width: 25vmin;
+            height: 25vmin;
+            min-width: 180px;
+            min-height: 180px;
+            pointer-events: none;
+        }
+
+        .action-btn {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border: 2px solid var(--glass-border);
+            color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: min(14px, 3vmin);
+            text-shadow: 0 1px 2px black;
+            pointer-events: auto;
+            transition: transform 0.05s, background 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+            background: var(--btn-active);
+        }
+
+        /* Ergonomic Arc Layout (Relative to container) */
+        #btn-punch {
+            width: 40%;
+            height: 40%;
+            bottom: 0%;
+            right: 0%;
+            background: rgba(255, 0, 0, 0.2);
+        }
+
+        #btn-kick {
+            width: 30%;
+            height: 30%;
+            bottom: 5%;
+            right: 45%;
+            background: rgba(0, 0, 255, 0.2);
+        }
+
+        #btn-throw {
+            --value: 100;
+            --fill-color: rgba(0, 255, 0, 0.25);
+            --track-color: rgba(0, 0, 0, 0.35);
+            width: 28%;
+            height: 28%;
+            bottom: 45%;
+            right: 35%;
+            background: conic-gradient(
+                var(--fill-color) calc(var(--value) * 1%),
+                var(--track-color) 0
+            );
+            transition: transform 0.05s;
+        }
+
+        #btn-throw.on-cooldown {
+            color: rgba(255, 255, 255, 0.55);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* --- Mobile Utility Buttons (Pause / Music / Exit) --- */
+        #utility-controls {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            right: max(16px, env(safe-area-inset-right));
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+            z-index: 5002;
+        }
+
+        .util-btn {
+            background: rgba(17, 17, 17, 0.78);
+            backdrop-filter: blur(6px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.92);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 7px 12px;
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            letter-spacing: 0.4px;
+            text-shadow: 0 1px 2px #000;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: transform 0.05s, background 0.1s, border-color 0.1s;
+        }
+
+        .util-btn:active {
+            transform: scale(0.93);
+            background: var(--btn-active);
+        }
+
+        .util-btn.is-active {
+            background: rgba(255, 255, 0, 0.25);
+            border-color: #ffff00;
+            color: #ffff00;
+        }
+
+        .util-btn.is-muted {
+            background: rgba(255, 80, 80, 0.2);
+            border-color: rgba(255, 100, 100, 0.5);
+            color: rgba(255, 200, 200, 0.85);
+        }
+
+        #btn-exit {
+            border-color: rgba(255, 100, 100, 0.45);
+        }
+
+        /* --- Portrait Orientation Banner & Control Deck Tweaks --- */
+        #orientation-banner {
+            display: none;
+            position: fixed;
+            top: max(6px, env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 6000;
+            background: rgba(20, 20, 20, 0.92);
+            color: #ffff00;
+            border: 1px solid rgba(255, 255, 0, 0.45);
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+            text-shadow: 0 1px 2px #000;
+        }
+
+        @media (orientation: portrait) and (max-width: 900px) {
+            #orientation-banner {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            #utility-controls {
+                top: calc(max(6px, env(safe-area-inset-top)) + 34px);
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
+                gap: 8px;
+            }
+
+            #dpad-area {
+                bottom: max(24px, env(safe-area-inset-bottom));
+                left: max(20px, env(safe-area-inset-left));
+                width: 32vw;
+                height: 32vw;
+                max-width: 140px;
+                max-height: 140px;
+                min-width: 110px;
+                min-height: 110px;
+            }
+
+            #actions-area {
+                bottom: max(18px, env(safe-area-inset-bottom));
+                right: max(18px, env(safe-area-inset-right));
+                width: 44vw;
+                height: 44vw;
+                max-width: 190px;
+                max-height: 190px;
+                min-width: 155px;
+                min-height: 155px;
+            }
+
+            .newspaper {
+                width: 92vw;
+                padding: 14px;
+                box-sizing: border-box;
+            }
+
+            .newspaper-header {
+                font-size: 28px;
+            }
+
+            .newspaper-headline {
+                font-size: 24px;
+            }
+
+            .newspaper-article {
+                font-size: 12px;
+                column-gap: 10px;
+            }
+        }
+
+        /* --- Existing Styles (Preserved) --- */
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            /* Highest priority */
+            display: none;
+            cursor: pointer;
+        }
+
+        .newspaper {
+            background-color: #e3d5b8;
+            background-image: url('assets/paper_texture.png');
+            background-size: cover;
+            color: #1a1a1a;
+            width: 500px;
+            max-width: 90vw;
+            /* Responsive fix */
+            padding: 20px;
+            border: 2px solid #1a1a1a;
+            box-shadow: 15px 15px 0px rgba(0, 0, 0, 0.5);
+            font-family: 'Times New Roman', Times, serif;
+            text-align: center;
+            image-rendering: pixelated;
+        }
+
+        .newspaper-header {
+            font-size: 42px;
+            font-weight: bold;
+            border-bottom: 3px double #1a1a1a;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-family: serif;
+            letter-spacing: -1px;
+        }
+
+        .newspaper-date {
+            font-size: 12px;
+            border-bottom: 1px solid #1a1a1a;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            text-transform: uppercase;
+        }
+
+        .newspaper-headline {
+            font-size: 38px;
+            font-weight: 900;
+            line-height: 0.95;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-family: serif;
+        }
+
+        .newspaper-photo {
+            width: 100%;
+            height: auto;
+            border: 2px solid #1a1a1a;
+            margin-bottom: 5px;
+            filter: grayscale(100%) contrast(1.2) sepia(0.2);
+            display: block;
+        }
+
+        .newspaper-caption {
+            font-size: 10px;
+            font-style: italic;
+            margin-bottom: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 5px;
+        }
+
+        .newspaper-article {
+            font-size: 14px;
+            text-align: justify;
+            line-height: 1.3;
+            column-count: 2;
+            column-gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .newspaper-article p {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .restart-prompt {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 18px;
+            background: #1a1a1a;
+            color: #f4e4bc;
+            padding: 12px;
+            /* Bigger padding for mobile */
+            margin-top: 15px;
+            text-transform: uppercase;
+            animation: blink 1s steps(2, start) infinite;
+            cursor: pointer;
+            border: 2px solid #555;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        @keyframes blink {
+            to {
+                visibility: hidden;
+            }
+        }
+
+        /* Mobile Landscape Tweaks for Newspaper */
+        @media (max-height: 500px) {
+            .newspaper {
+                transform: scale(0.65);
+                max-height: 100vh;
+                /* Allow scrolling if still too big despite scale */
+                overflow-y: auto;
+                touch-action: pan-y;
+            }
+        }
+
+        /* Ensure newspaper handles touch scrolling */
+        .newspaper {
+            max-height: 95svh;
+            overflow-y: auto;
+            touch-action: pan-y;
+            scrollbar-width: none;
+            /* Hide scrollbar Firefox */
+        }
+
+        .newspaper::-webkit-scrollbar {
+            display: none;
+            /* Hide scrollbar Chrome/Safari */
+        }
+    </style>
+    <style>
+        /* Leaderboard UI */
+        #leaderboard-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 11000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .leaderboard-modal {
+            background: #e3d5b8;
+            border: 4px solid #1a1a1a;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .lb-header {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+        }
+
+        .lb-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 16px;
+            text-align: left;
+        }
+
+        .lb-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed #666;
+        }
+
+        .lb-close {
+            margin-top: 20px;
+            background: #ff0000;
+            color: white;
+            border: 2px solid #fff;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-family: inherit;
+            cursor: pointer;
+            cursor: hand;
+        }
+
+        /* Game Over Inputs */
+        .score-form {
+            margin-top: 15px;
+            border-top: 2px solid #000;
+            padding-top: 15px;
+        }
+
+        .name-input {
+            width: 60%;
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 16px;
+            border: 2px solid #1a1a1a;
+            background: #fff;
+            text-transform: uppercase;
+        }
+
+        .submit-btn {
+            background: #1a1a1a;
+            color: #f4e4bc;
+            border: none;
+            padding: 8px 10px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@4.0.0/dist/phaser.min.js" integrity="sha512-50WDQFJBw+3BWHlEX6OEpYaKJ1Mw6Lrk17PD8eJL65GJMJAZp6DI+wI6iijujfN2h0Ec1tx8anRJtcyUnyjTFA==" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <div id="game-container"></div>
+    <div id="orientation-banner"><span aria-hidden="true">🔄</span><span id="orientation-banner-text"></span></div>
+
+    <!-- Touch Controls Overlay -->
+    <div id="touch-controls">
+        <div id="utility-controls">
+            <button type="button" class="util-btn" id="btn-pause" aria-label="Pause Game">⏸ PAUSE</button>
+            <button type="button" class="util-btn" id="btn-music" aria-label="Toggle Music">🔊 MUSIC</button>
+            <button type="button" class="util-btn" id="btn-exit" aria-label="Exit to Home Screen">✖ EXIT</button>
+        </div>
+        <div id="dpad-area">
+            <div id="dpad-stick"></div>
+        </div>
+        <div id="actions-area">
+            <div class="action-btn" id="btn-punch" data-key="punch">PUNCH</div>
+            <div class="action-btn" id="btn-kick" data-key="kick">KICK</div>
+            <div class="action-btn" id="btn-throw" data-key="throw">THROW</div>
+        </div>
+    </div>
+
+    <div id="game-over-screen">
+        <div class="newspaper">
+            <div class="newspaper-header" id="news-header">The Daily Pixel</div>
+            <div class="newspaper-date">
+                <span>Vol. 1</span>
+                <span id="news-date">December 10, 2025</span>
+                <span>25 Cents</span>
+            </div>
+            <div class="newspaper-headline" id="news-headline">LOI LOI RESTAURANT IN RUINS</div>
+            <img src="assets/ruined_restaurant.png" class="newspaper-photo" id="news-photo" alt="Ruined Restaurant">
+            <div class="newspaper-caption" id="news-caption">Above: The aftermath of the construction crew siege.</div>
+            <div class="newspaper-article" id="news-article">
+                <p><strong>MELBOURNE</strong> - A dark day for Melbourne's food culture as the beloved Loi Loi
+                    restaurant fell to a relentless siege by over-eager construction crews.</p>
+                <p>"It's a Melbourne institution," lamented one regular, clutching a spring roll wrapper. "Where will we
+                    get our late-night pho and dumplings now?"</p>
+                <p>Local food lovers have rallied around the block, citing "extreme savory structural damage" to a
+                    cherished neighborhood landmark.</p>
+                <p>Diners across Melbourne have vowed to defend the city's iconic dining strips from the next wave of
+                    bulldozers.</p>
+            </div>
+            <div class="score-form" id="score-form">
+                <input type="text" id="player-name-input" class="name-input" placeholder="NAME" maxlength="12">
+                <button class="submit-btn" id="submit-score-btn">SAVE</button>
+            </div>
+            <div class="restart-prompt" id="restart-btn" style="margin-top: 20px;">TAP HERE TO RESTART</div>
+        </div>
+    </div>
+
+    <script>
+        /*********************************************************************************
+         *                        DOUBLE LOI LOI - ARCHITECTURE OVERVIEW                 *
+         *********************************************************************************
+         *
+         * Double Loi Loi is a defense-brawler/beat-'em-up engine designed to run in WebGL.
+         * The game uses the modern Phaser v4 engine for visual rendering and physics, alongside
+         * a custom Web Audio API real-time synthesis engine for authentic 8-bit sound.
+         *
+         * The codebase is organized into key architectural layers:
+         * 
+         * 1. CONFIGURATION LAYER (game-config.js):
+         *    Contains all game constants, spawn rules, scoring metrics, visual styling parameters,
+         *    and UI strings. Fully decoupled from structural logic. Firebase config is auto-loaded
+         *    at runtime via Firebase Hosting's /__/firebase/init.json (no secrets in source control).
+         * 
+         * 2. INPUT MANAGEMENT LAYER (InputManager, InputState):
+         *    Unified interface mapping desktop keyboard inputs (Z, X, C, Arrow Keys) and mobile
+         *    virtual touch controls (floating circular D-Pad, ergonomic action button clusters) into
+         *    a single normalized control state object.
+         * 
+         * 3. 8-BIT RETRO AUDIO LAYER (MusicEngine):
+         *    Synthesizes custom real-time sound effects and procedurally schedules A-minor pentatonic
+         *    retro arcade melodies using native browser oscillators and
+         *    white noise buffers. No heavy external MP3/WAV assets required.
+         * 
+         * 4. SCENE MANAGERS:
+         *    - BootScene: Boots initial engine configuration and loads the loading screen UI.
+         *    - LoadingScene: Displays interactive graphical progress bar, preload progress text, and preloads assets.
+         *    - MenuScene: Renders the retro title screen, flashes standard prompt indicators, and shows high scores.
+         *    - GameScene: Houses the core game loop, updates coordinate alignments, evaluates brawler collision overlaps,
+         *                 scales wave intensities, triggers boss spawning, handles floats, and draws particle effects.
+         * 
+         * 5. ENTITY INSTANCES (Entity, Player, SpringRoll, PowerUp, Enemy):
+         *    - Entity: Extends Phaser.Physics.Arcade.Sprite, adding modular origin-bobbing movement animations.
+         *    - Player: Manages player stats, handles key update polling, schedules heavy kick & quick punch hitboxes.
+         *    - SpringRoll: A trailing, heat-seeking projectile targeting active workers within proximity.
+         *    - PowerUp: Decaying, physics-enabled pickups granting speed boosts (Soy Sauce), heals (Beer), or repairs (Hammer).
+         *    - Enemy: Steers between attacking the Loi Loi window or chasing down the player based on proximity and aggro.
+         *
+         *********************************************************************************/
+
+        // Key for LocalStorage
+        const HIGH_SCORE_KEY = 'doubleloiloi_highscore_v1';
+
+        // --- Unified Input Manager ---
+        const InputState = {
+            up: false, down: false, left: false, right: false,
+            punch: false, kick: false, throw: false,
+            active: false // True if any input is active
+        };
+
+        class InputManager {
+            constructor() {
+                const touchCfg = window.GameConfig.controls?.touch || {};
+                const dpadCfg = touchCfg.dpad || { maxDrag: 40, threshold: 10, vibrateMs: 10 };
+                const btnCfg = touchCfg.buttons || { vibrateMs: 10 };
+
+                this.StickMaxDrag = dpadCfg.maxDrag;
+                this.dpadThreshold = dpadCfg.threshold;
+                this.dpadVibrate = dpadCfg.vibrateMs;
+                this.btnVibrate = btnCfg.vibrateMs;
+
+                this.dpadCenter = { x: 0, y: 0 };
+                this.dpadTouchId = null;
+
+                // Elements
+                this.dpadArea = document.getElementById('dpad-area');
+                this.stick = document.getElementById('dpad-stick');
+                this.buttons = document.querySelectorAll('.action-btn');
+                this.pauseBtn = document.getElementById('btn-pause');
+                this.musicBtn = document.getElementById('btn-music');
+                this.exitBtn = document.getElementById('btn-exit');
+
+                this.init();
+            }
+
+            init() {
+                if (!this.dpadArea) return;
+
+                // D-Pad Events
+                this.dpadArea.addEventListener('touchstart', (e) => this.handleDpadStart(e), { passive: false });
+                this.dpadArea.addEventListener('touchmove', (e) => this.handleDpadMove(e), { passive: false });
+                this.dpadArea.addEventListener('touchend', (e) => this.handleDpadEnd(e));
+                this.dpadArea.addEventListener('touchcancel', (e) => this.handleDpadEnd(e));
+
+                // Action Buttons
+                this.buttons.forEach(btn => {
+                    const key = btn.dataset.key;
+                    const releaseBtn = (e) => {
+                        e.preventDefault();
+                        InputState[key] = false;
+                        // Check if dpad is also inactive
+                        if (this.dpadTouchId === null) {
+                            InputState.active = false;
+                        }
+                    };
+
+                    btn.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        if (navigator.vibrate && this.btnVibrate) navigator.vibrate(this.btnVibrate);
+                        InputState[key] = true;
+                        InputState.active = true;
+                    }, { passive: false });
+
+                    btn.addEventListener('touchend', releaseBtn);
+                    btn.addEventListener('touchcancel', releaseBtn);
+                });
+
+                // Mobile Utility Buttons (Pause, Music Mute, Exit)
+                const utilControls = document.getElementById('utility-controls');
+                if (utilControls) {
+                    utilControls.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+                }
+
+                if (this.pauseBtn) {
+                    this.pauseBtn.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (navigator.vibrate && this.btnVibrate) navigator.vibrate(this.btnVibrate);
+                        const gs = window.game && window.game.scene && window.game.scene.getScene('GameScene');
+                        if (gs && gs.scene.isActive() && !gs.isGameOver) {
+                            if (gs.isExitPromptOpen) {
+                                gs.closeExitPrompt(false);
+                            } else {
+                                gs.togglePause();
+                            }
+                        }
+                    });
+                }
+
+                if (this.musicBtn) {
+                    this.musicBtn.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (navigator.vibrate && this.btnVibrate) navigator.vibrate(this.btnVibrate);
+                        const gs = window.game && window.game.scene && window.game.scene.getScene('GameScene');
+                        if (gs && gs.scene.isActive() && !gs.isGameOver) {
+                            gs.toggleMusic();
+                        } else if (musicEngine) {
+                            musicEngine.toggle();
+                        }
+                    });
+                }
+
+                if (this.exitBtn) {
+                    this.exitBtn.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (navigator.vibrate && this.btnVibrate) navigator.vibrate(this.btnVibrate);
+                        const gs = window.game && window.game.scene && window.game.scene.getScene('GameScene');
+                        if (gs && gs.scene.isActive() && !gs.isGameOver) {
+                            if (gs.isExitPromptOpen) {
+                                gs.closeExitPrompt();
+                            } else {
+                                gs.openExitPrompt();
+                            }
+                        }
+                    });
+                }
+            }
+
+            handleDpadStart(e) {
+                e.preventDefault();
+                const rect = this.dpadArea.getBoundingClientRect();
+                this.dpadCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                this.dpadTouchId = e.changedTouches[0].identifier;
+                this.updateStick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                if (navigator.vibrate && this.dpadVibrate) navigator.vibrate(this.dpadVibrate);
+            }
+
+            handleDpadMove(e) {
+                e.preventDefault();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === this.dpadTouchId) {
+                        this.updateStick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                        return;
+                    }
+                }
+            }
+
+            handleDpadEnd(e) {
+                e.preventDefault();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === this.dpadTouchId) {
+                        this.resetStick();
+                        return;
+                    }
+                }
+            }
+
+            updateStick(clientX, clientY) {
+                const dx = clientX - this.dpadCenter.x;
+                const dy = clientY - this.dpadCenter.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const angle = Math.atan2(dy, dx);
+                const clampDist = Math.min(dist, this.StickMaxDrag);
+
+                const moveX = Math.cos(angle) * clampDist;
+                const moveY = Math.sin(angle) * clampDist;
+
+                this.stick.style.transform = `translate(${moveX}px, ${moveY}px)`;
+
+                // Thresholds for 8-way feel
+                const threshold = this.dpadThreshold;
+                InputState.active = true;
+                InputState.right = dx > threshold;
+                InputState.left = dx < -threshold;
+                InputState.down = dy > threshold;
+                InputState.up = dy < -threshold;
+            }
+
+            resetStick() {
+                this.stick.style.transform = `translate(0px, 0px)`;
+                InputState.up = false;
+                InputState.down = false;
+                InputState.left = false;
+                InputState.right = false;
+                this.dpadTouchId = null;
+
+                // Check if buttons are also inactive
+                if (!InputState.punch && !InputState.kick && !InputState.throw) {
+                    InputState.active = false;
+                }
+            }
+
+            // Static helper to merge Keyboard + Touch
+            static getCommand(cursors, keys) {
+                return {
+                    left: cursors.left.isDown || InputState.left,
+                    right: cursors.right.isDown || InputState.right,
+                    up: cursors.up.isDown || InputState.up,
+                    down: cursors.down.isDown || InputState.down,
+                    punch: Phaser.Input.Keyboard.JustDown(keys.punch) || InputState.punch, // Note: State vs Event mismatch. 
+                    // JustDown works on frames. InputState is persistent boolean. 
+                    // We need to be careful not to spam punch if holding button.
+                    // For now, Player update handles the "spam" check by isAttacking flag.
+                    kick: Phaser.Input.Keyboard.JustDown(keys.kick) || InputState.kick,
+                    throw: Phaser.Input.Keyboard.JustDown(keys.throw) || InputState.throw
+                };
+            }
+        }
+
+        // Initialize Global Manager
+        window.addEventListener('load', () => {
+            // Only init on touch devices or always? 
+            // Always init listeners, they just won't fire if no touch events.
+            new InputManager();
+        });
+
+        // --- 8-Bit Music Engine (Global / Shared) ---
+        class MusicEngine {
+            constructor(scene) {
+                this.scene = scene; // Reference to current scene for timers if needed
+                this.ctx = null;
+                this.noiseBuffer = null;
+                this.isPlaying = false;
+                this.isMuted = false;
+                this.tempo = 130; // High energy
+                this.noteTime = 60 / this.tempo / 4; // 16th notes
+                this.nextNoteTime = 0;
+                this.beatCount = 0;
+
+                // Retro Arcade Pentatonic Scale (A Minor Pentatonic: A, C, D, E, G)
+                this.scale = [
+                    220.00, // A3
+                    261.63, // C4
+                    293.66, // D4
+                    329.63, // E4
+                    392.00, // G4
+                    440.00, // A4
+                    523.25, // C5
+                    587.33, // D5
+                    659.25, // E5
+                    783.99, // G5
+                    880.00  // A5
+                ];
+            }
+
+            init() {
+                if (this.ctx && this.ctx.state !== 'closed') {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    if (!this.isPlaying && !this.isMuted) {
+                        this.isPlaying = true;
+                        this.nextNoteTime = this.ctx.currentTime + 0.1;
+                        this.scheduler();
+                    }
+                    return;
+                }
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+
+                // Pre-allocate a 0.5s white noise buffer to avoid per-beat GC churn
+                const maxDuration = 0.5;
+                const bufferSize = Math.floor(this.ctx.sampleRate * maxDuration);
+                this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = this.noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                if (!this.isMuted) {
+                    this.isPlaying = true;
+                    this.nextNoteTime = this.ctx.currentTime + 0.1;
+                    this.scheduler();
+                } else {
+                    this.isPlaying = false;
+                }
+            }
+
+            toggle() {
+                this.isMuted = !this.isMuted;
+                this.isPlaying = !this.isMuted;
+                // If turning on, restart scheduler (or init context if needed).
+                // If turning off, scheduler stops itself (checks this.isPlaying).
+                // We do NOT suspend ctx so SFX can still play.
+                if (this.isPlaying) {
+                    if (!this.ctx || this.ctx.state === 'closed') {
+                        this.init();
+                        return;
+                    }
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    this.nextNoteTime = this.ctx.currentTime + 0.1;
+                    this.scheduler();
+                }
+            }
+
+            stop() {
+                this.isPlaying = false;
+            }
+
+            scheduler() {
+                if (!this.isPlaying || !this.ctx || this.ctx.state === 'closed') return;
+
+                // Lag protection
+                if (this.nextNoteTime < this.ctx.currentTime - 0.5) {
+                    this.nextNoteTime = this.ctx.currentTime;
+                }
+
+                while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+                    this.playBeat(this.nextNoteTime, this.beatCount);
+                    this.nextNoteTime += this.noteTime;
+                    this.beatCount++;
+                }
+
+                requestAnimationFrame(() => this.scheduler());
+            }
+
+            playBeat(time, beat) {
+                const step = beat % 16;
+                const beatInBar = beat % 4;
+
+                // Bass: Triangle Wave
+                let bassFreq = 110;
+                if (step > 12) bassFreq = 98;
+
+                if (step % 2 === 0) {
+                    this.playTone(bassFreq, 'triangle', time, 0.1, 0.4);
+                }
+
+                // Melody
+                const melodyPattern = [
+                    // Bar 1
+                    5, -1, 5, 7, 8, -1, 7, 5,
+                    4, -1, 4, -1, 2, -1, 0, -1,
+
+                    // Bar 2
+                    5, -1, 5, 7, 8, 9, 8, 7,
+                    8, -1, 10, -1, 8, 7, 5, -1
+                ];
+
+                const loopLen = melodyPattern.length;
+                const noteIdx = melodyPattern[beat % loopLen];
+
+                if (noteIdx !== undefined && noteIdx !== -1) {
+                    const freq = this.scale[noteIdx];
+                    const slide = (step % 8 === 0);
+                    this.playTone(freq, 'square', time, 0.15, 0.15, slide);
+                }
+
+                // Drums (Noise)
+                if (step === 0 || step === 8) {
+                    this.playNoise(time, 0.1, 0.5); // Kick
+                }
+                if (step === 4 || step === 12) {
+                    this.playNoise(time, 0.05, 0.3, true); // Snare/Hihat
+                }
+            }
+
+            playTone(freq, type, time, duration, vol, slide = false) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+
+                if (slide) {
+                    osc.frequency.setValueAtTime(freq * 0.8, time);
+                    osc.frequency.linearRampToValueAtTime(freq, time + 0.05);
+                } else {
+                    osc.frequency.setValueAtTime(freq, time);
+                }
+
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(time);
+                osc.stop(time + duration + 0.1);
+            }
+
+            playNoise(time, duration, vol, highPitch = false) {
+                if (!this.ctx || !this.noiseBuffer) return;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.noiseBuffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = highPitch ? 'highpass' : 'lowpass';
+                filter.frequency.setValueAtTime(highPitch ? 1000 : 150, time);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                noise.start(time, 0, duration);
+                noise.stop(time + duration);
+            }
+
+            playSFX(key) {
+                if (!this.ctx || this.ctx.state === 'closed') return;
+                try {
+                    const t = this.ctx.currentTime;
+
+                    switch (key) {
+                        case 'punch':
+                            // Short white noise burst
+                            this.playNoise(t, 0.1, 0.3, true);
+                            // Slide tone
+                            this.playTone(150, 'square', t, 0.1, 0.2, true);
+                            break;
+                        case 'kick':
+                            // Deeper noise
+                            this.playNoise(t, 0.15, 0.3, false);
+                            this.playTone(100, 'sawtooth', t, 0.15, 0.2, true);
+                            break;
+                        case 'throw':
+                            // High pitch "woosh" slide
+                            this.playTone(600, 'triangle', t, 0.2, 0.1, true);
+                            break;
+                        case 'hit':
+                            // "Thud"
+                            this.playTone(80, 'square', t, 0.1, 0.3, false);
+                            this.playNoise(t, 0.05, 0.2, false);
+                            break;
+                        case 'die':
+                            // Explosion-ish
+                            this.playNoise(t, 0.3, 0.3, false);
+                            this.playTone(50, 'sawtooth', t, 0.3, 0.3, true);
+                            break;
+                        case 'crumble':
+                            // Long low rumble
+                            this.playNoise(t, 0.5, 0.3, false);
+                            break;
+                    }
+                } catch (e) {
+                    console.error('SFX Error:', e);
+                }
+            }
+        }
+
+        // Shared music instance
+        let musicEngine = null;
+
+        // --- Crisp Text & Viewport Helpers ---
+        function getTextResolution(zoom = 1) {
+            const effectiveZoom = Math.max(0.75, zoom || 1);
+            return Math.min(3, Math.max(1.5, Math.round(effectiveZoom * 4) / 2));
+        }
+
+        function sharpenText(textObj, zoom = 1) {
+            if (!textObj) return textObj;
+            const res = getTextResolution(zoom);
+            if (typeof textObj.setResolution === 'function') {
+                textObj.setResolution(res);
+            } else if (textObj.style && typeof textObj.style.setResolution === 'function') {
+                textObj.style.setResolution(res);
+            }
+            if (textObj.texture && typeof textObj.texture.setFilter === 'function' && Phaser.Textures && Phaser.Textures.FilterMode) {
+                textObj.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+            }
+            return textObj;
+        }
+
+        function computeSceneViewport(width, height, bgWidth = 1024, bgHeight = 1024, reserveControlsSpace = false) {
+            const DESIGN_HEIGHT = 600;
+            const bgYOffset = (window.GameConfig.display && window.GameConfig.display.bgYOffset) || 0;
+            const scaleY = (DESIGN_HEIGHT - bgYOffset) / (bgHeight || 1024);
+            const maxWorldWidth = (bgWidth || 1024) * scaleY;
+            const MIN_WORLD_WIDTH = maxWorldWidth; // Keep full 600px horizontal stage visible in portrait & landscape
+
+            let zoom = height / DESIGN_HEIGHT;
+            let visibleWidth = width / zoom;
+            let viewportX = 0;
+            let viewportY = 0;
+            let viewportW = width;
+            let viewportH = height;
+
+            const safe = getSafeAreaInsets();
+            const isPortrait = height > width;
+
+            if (visibleWidth < MIN_WORLD_WIDTH) {
+                zoom = width / MIN_WORLD_WIDTH;
+                visibleWidth = MIN_WORLD_WIDTH;
+                const expectedScreenHeight = Math.round(DESIGN_HEIGHT * zoom);
+                viewportW = width;
+                viewportH = expectedScreenHeight;
+
+                const topBannerReserve = (isPortrait && width <= 900)
+                    ? Math.max(safe.top, 6) + (reserveControlsSpace ? 74 : 34)
+                    : safe.top;
+                const bottomControlReserve = (isPortrait && reserveControlsSpace)
+                    ? Math.min(210, Math.max(150, Math.round(height * 0.24))) + safe.bottom
+                    : safe.bottom;
+                const centeredY = Math.round((height - expectedScreenHeight) / 2);
+                const maxAllowedY = Math.max(topBannerReserve, height - bottomControlReserve - expectedScreenHeight);
+                viewportY = Math.max(topBannerReserve, Math.min(centeredY, maxAllowedY));
+            } else if (visibleWidth > maxWorldWidth) {
+                visibleWidth = maxWorldWidth;
+                const expectedScreenWidth = Math.round(maxWorldWidth * zoom);
+                viewportX = Math.round((width - expectedScreenWidth) / 2);
+                viewportW = expectedScreenWidth;
+            }
+
+            return {
+                DESIGN_HEIGHT,
+                zoom,
+                visibleWidth,
+                viewportX,
+                viewportY,
+                viewportW,
+                viewportH,
+                scaleY,
+                safe
+            };
+        }
+
+        // --- Scenes ---
+        class BootScene extends Phaser.Scene {
+            constructor() {
+                super('BootScene');
+            }
+
+            preload() {
+                // Load the loading screen background specified in config
+                const loadingCfg = window.GameConfig.ui.loading;
+                this.load.setPath('assets/');
+                this.load.image('loading_bg', loadingCfg.backgroundImage);
+            }
+
+            create() {
+                this.scene.start('LoadingScene');
+            }
+        }
+
+        class LoadingScene extends Phaser.Scene {
+            constructor() {
+                super('LoadingScene');
+            }
+
+            preload() {
+                const uiCfg = window.GameConfig.ui;
+                const cx = 0;
+                this.loadProgress = 0;
+
+                // Add Loading Background in 600-height logical world space (matches MenuScene 1:1)
+                this.bg = this.add.image(cx, window.GameConfig.display.bgYOffset || 0, 'loading_bg');
+                this.bg.setOrigin(0.5, 0);
+
+                // Crisp Loading UI in logical world space (centered around y = 335)
+                this.progressBox = this.add.graphics();
+                this.progressBar = this.add.graphics();
+
+                const textRes = getTextResolution(this.scale.height / 600);
+                this.loadingText = this.add.text(cx, 290, (uiCfg.loading && uiCfg.loading.label) || 'LOADING...', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '28px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.highlight,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 5,
+                    shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.loadingText);
+
+                this.percentText = this.add.text(cx, 340, '0%', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '20px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.primary,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.percentText);
+
+                this.drawProgress(0);
+                this.handleResize(this.scale.gameSize);
+                this.scale.on('resize', this.handleResize, this);
+
+                this.load.on('progress', (value) => {
+                    this.loadProgress = value;
+                    if (this.percentText && this.percentText.active) {
+                        this.percentText.setText(Math.round(value * 100) + '%');
+                    }
+                    this.drawProgress(value);
+                });
+
+                this.load.on('complete', () => {
+                    this.scale.off('resize', this.handleResize, this);
+                    if (this.progressBar) this.progressBar.destroy();
+                    if (this.progressBox) this.progressBox.destroy();
+                    if (this.loadingText) this.loadingText.destroy();
+                    if (this.percentText) this.percentText.destroy();
+                });
+
+                // --- Assets to Preload ---
+                this.load.setPath('assets/');
+
+                // Menu
+                this.load.image('menu_bg', 'menu_background_loiloi.png');
+
+                // Game Entities
+                this.load.image('player_idle', 'Idle.png?v=6');
+                this.load.image('player_punch', 'Punch.png?v=6');
+                this.load.image('player_kick', 'Kick.png?v=6');
+                this.load.image('player_throw', 'Throw.png?v=6');
+                this.load.image('background', 'Street.png');
+                if (Array.isArray(window.GameConfig.levels)) {
+                    window.GameConfig.levels.forEach(lvl => {
+                        if (lvl.textureKey && lvl.backgroundImage) {
+                            this.load.image(lvl.textureKey, lvl.backgroundImage);
+                        }
+                        if (lvl.ruinedTextureKey && lvl.ruinedImage) {
+                            this.load.image(lvl.ruinedTextureKey, lvl.ruinedImage);
+                        }
+                    });
+                }
+                this.load.image('enemy1', 'Worker1.png');
+                this.load.image('enemy2', 'Worker2.png?v=1');
+                this.load.image('enemy3', 'Worker3.png?v=1');
+                this.load.image('developer', 'Developer.png?v=1');
+                this.load.image('bulldozer', 'Bulldozer.png?v=2');
+                this.load.image('wrecking_ball', 'WreckingBall.png?v=1');
+                this.load.image('smoke_puff', 'smoke_puff.png');
+                this.load.image('spring_roll', 'spring_roll.png');
+
+                // Powerups
+                this.load.image('powerup_sauce', 'powerup_sauce.png?v=3');
+                this.load.image('powerup_beer', 'powerup_beer.png?v=3');
+                this.load.image('powerup_hammer', 'powerup_hammer.png?v=3');
+
+                // Newspaper/Game Over
+                this.load.image('ruined_restaurant', 'ruined_restaurant.png');
+                this.load.image('paper_texture', 'paper_texture.png');
+            }
+
+            drawProgress(value) {
+                const barW = 320;
+                const barH = 44;
+                const boxX = -barW / 2;
+                const boxY = 340 - barH / 2;
+
+                if (this.progressBox) {
+                    this.progressBox.clear();
+                    this.progressBox.fillStyle(0x111111, 0.9);
+                    this.progressBox.fillRect(boxX, boxY, barW, barH);
+                    this.progressBox.lineStyle(3, 0xffff00, 1);
+                    this.progressBox.strokeRect(boxX, boxY, barW, barH);
+                }
+                if (this.progressBar) {
+                    this.progressBar.clear();
+                    this.progressBar.fillStyle(0xff0000, 1);
+                    this.progressBar.fillRect(boxX + 6, boxY + 6, Math.max(0, (barW - 12) * value), barH - 12);
+                }
+            }
+
+            handleResize(gameSize) {
+                if (!this.cameras || !this.cameras.main) return;
+                const bgW = (this.bg && this.bg.width) || 1024;
+                const bgH = (this.bg && this.bg.height) || 1024;
+                const vp = computeSceneViewport(gameSize.width, gameSize.height, bgW, bgH, false);
+
+                this.cameras.main.setViewport(vp.viewportX, vp.viewportY, vp.viewportW, vp.viewportH);
+                this.cameras.main.setZoom(vp.zoom);
+                this.cameras.main.centerOn(0, vp.DESIGN_HEIGHT / 2);
+
+                if (this.bg) {
+                    this.bg.x = 0;
+                    this.bg.y = window.GameConfig.display.bgYOffset || 0;
+                    this.bg.setScale(vp.scaleY);
+                }
+
+                sharpenText(this.loadingText, vp.zoom);
+                sharpenText(this.percentText, vp.zoom);
+            }
+
+            create() {
+                this.scene.start('MenuScene');
+            }
+        }
+
+        class MenuScene extends Phaser.Scene {
+            constructor() {
+                super('MenuScene');
+            }
+
+            preload() {
+                // All assets preloaded in LoadingScene
+            }
+
+            create() {
+                this.isStartingGame = false;
+
+                // Check for high score
+                const highScore = localStorage.getItem(HIGH_SCORE_KEY) || 0;
+
+                const w = this.scale.width;
+                const h = this.scale.height;
+                const cx = 0; // Fixed center at 0
+
+                // Background
+                this.bg = this.add.image(cx, 0, 'menu_bg');
+                this.bg.setOrigin(0.5, 0);
+
+                const uiCfg = window.GameConfig.ui;
+                this.levels = window.GameConfig.levels || [
+                    { id: 'loiloi', name: 'Loi Loi', textureKey: 'background' }
+                ];
+                this.selectedLevelIndex = 0;
+                if (window.selectedLevelId) {
+                    const savedIdx = this.levels.findIndex(l => l.id === window.selectedLevelId);
+                    if (savedIdx >= 0) this.selectedLevelIndex = savedIdx;
+                }
+
+                // Level Select Header
+                const textRes = getTextResolution(h / 600);
+                this.levelSelectLabel = this.add.text(cx, 248, uiCfg.menu.levelSelectLabel || 'SELECT STAGE:', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '24px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.highlight,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    shadow: { offsetX: 1, offsetY: 1, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.levelSelectLabel);
+
+                // Level Select Cards
+                this.levelCards = [];
+                this.interactiveLevelZones = [];
+                const cardW = this.levels.length > 3 ? 136 : 180;
+                const cardH = 132;
+                const spacing = this.levels.length > 3 ? 146 : 192;
+                const startX = cx - ((this.levels.length - 1) * spacing) / 2;
+                const cardY = 334;
+
+                this.levels.forEach((lvl, idx) => {
+                    const cardX = startX + idx * spacing;
+
+                    const bgRect = this.add.rectangle(cardX, cardY, cardW, cardH, 0x111111, 0.9)
+                        .setStrokeStyle(3, 0x666666)
+                        .setOrigin(0.5)
+                        .setInteractive({ useHandCursor: true });
+
+                    const thumb = this.add.image(cardX, cardY - 23, lvl.textureKey)
+                        .setOrigin(0.5)
+                        .setInteractive({ useHandCursor: true });
+                    thumb.setDisplaySize(cardW - 14, 68);
+
+                    const labelText = (lvl.label || lvl.name.replace(/\s*\(/, '\n(')).toUpperCase();
+                    const label = this.add.text(cardX, cardY + 38, labelText, {
+                        fontFamily: uiCfg.fonts.main,
+                        fontSize: this.levels.length > 3 ? '16px' : '18px',
+                        fontStyle: 'bold',
+                        color: uiCfg.colors.primary,
+                        stroke: uiCfg.colors.shadow,
+                        strokeThickness: 4,
+                        lineSpacing: 2,
+                        align: 'center',
+                        shadow: { offsetX: 1, offsetY: 1, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                        resolution: textRes
+                    }).setOrigin(0.5)
+                    .setInteractive({ useHandCursor: true });
+                    sharpenText(label);
+
+                    const onSelectCard = (pointer, localX, localY, event) => {
+                        if (event && event.stopPropagation) event.stopPropagation();
+                        this.selectLevel(idx);
+                        this.startGame(lvl.id);
+                    };
+
+                    bgRect.on('pointerdown', onSelectCard);
+                    thumb.on('pointerdown', onSelectCard);
+                    label.on('pointerdown', onSelectCard);
+
+                    this.levelCards.push({ bgRect, thumb, label, level: lvl, baseOffsetX: (idx - (this.levels.length - 1) / 2) * spacing });
+                    this.interactiveLevelZones.push(bgRect, thumb, label);
+                });
+
+                this.selectLevel(this.selectedLevelIndex);
+
+                // "Press Start" Text
+                this.pressStartText = this.add.text(cx, 442, uiCfg.menu.title, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '44px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.danger,
+                    stroke: uiCfg.colors.primary,
+                    strokeThickness: 4,
+                    shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.pressStartText);
+
+                this.instructionText = this.add.text(cx, 488, uiCfg.menu.instructions, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '22px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.primary,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.instructionText);
+
+                this.controlsText = this.add.text(cx, 535, uiCfg.menu.controls, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '15px',
+                    fontStyle: 'bold',
+                    color: '#eeeeee',
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 3,
+                    shadow: { offsetX: 1, offsetY: 1, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.controlsText);
+
+                // High Score Display
+                this.highScoreText = this.add.text(cx, 40, `HIGH SCORE: ${highScore}`, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '32px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.highlight,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    resolution: textRes
+                }).setOrigin(0.5);
+                sharpenText(this.highScoreText);
+
+                // Leaderboard Button
+                this.lbText = this.add.text(cx, 85, uiCfg.menu.leaderboardBtn, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '20px',
+                    color: uiCfg.colors.success,
+                    fontStyle: 'bold',
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    resolution: textRes
+                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                sharpenText(this.lbText);
+
+                this.lbText.on('pointerdown', (pointer, localX, localY, event) => {
+                    if (event && event.stopPropagation) event.stopPropagation();
+                    if (window.fetchLeaderboard) window.fetchLeaderboard();
+                });
+
+                // Flashing Logic
+                this.tweens.add({
+                    targets: this.pressStartText,
+                    alpha: 0,
+                    duration: 500,
+                    yoyo: true,
+                    repeat: -1,
+                    onStart: () => {
+                        this.pressStartText.setColor('#ffae00');
+                    },
+                    onYoyo: () => {
+                        this.pressStartText.setColor('#ff0000');
+                    }
+                });
+
+                // Input
+                this.input.keyboard.on('keydown-LEFT', () => {
+                    this.selectLevel((this.selectedLevelIndex - 1 + this.levels.length) % this.levels.length);
+                });
+                this.input.keyboard.on('keydown-RIGHT', () => {
+                    this.selectLevel((this.selectedLevelIndex + 1) % this.levels.length);
+                });
+                this.input.keyboard.on('keydown-ONE', () => this.selectLevel(0));
+                this.input.keyboard.on('keydown-TWO', () => { if (this.levels.length > 1) this.selectLevel(1); });
+                this.input.keyboard.on('keydown-THREE', () => { if (this.levels.length > 2) this.selectLevel(2); });
+                this.input.keyboard.on('keydown-FOUR', () => { if (this.levels.length > 3) this.selectLevel(3); });
+
+                this.input.keyboard.on('keydown-ENTER', () => {
+                    this.startGame();
+                });
+
+                this.input.keyboard.on('keydown-SPACE', () => {
+                    this.startGame();
+                });
+
+                this.input.on('pointerdown', (pointer, currentlyOver) => {
+                    if (currentlyOver && (currentlyOver.includes(this.lbText) || currentlyOver.some(obj => this.interactiveLevelZones.includes(obj)))) return;
+                    this.startGame();
+                });
+
+                // Initial Resize
+                this.handleResize(this.scale.gameSize);
+                this.scale.off('resize', this.handleResize, this);
+                this.scale.on('resize', this.handleResize, this);
+                this.events.once('shutdown', () => {
+                    this.scale.off('resize', this.handleResize, this);
+                    if (this.input) {
+                        this.input.off('pointerdown');
+                        if (this.input.keyboard) {
+                            this.input.keyboard.removeAllKeys(true);
+                            this.input.keyboard.removeAllListeners();
+                        }
+                    }
+                });
+            }
+
+            selectLevel(index) {
+                if (!this.levels || index < 0 || index >= this.levels.length) return;
+                this.selectedLevelIndex = index;
+                const selected = this.levels[index];
+                window.selectedLevelId = selected.id;
+
+                const uiCfg = window.GameConfig.ui;
+                if (this.levelCards) {
+                    this.levelCards.forEach((card, idx) => {
+                        const isSelected = (idx === index);
+                        card.bgRect.setStrokeStyle(isSelected ? 4 : 2, isSelected ? 0xffff00 : 0x777777);
+                        card.bgRect.setFillStyle(isSelected ? 0x2a1a00 : 0x111111, isSelected ? 0.96 : 0.9);
+                        card.label.setColor(isSelected ? uiCfg.colors.highlight : uiCfg.colors.primary);
+                    });
+                }
+            }
+
+            handleResize(gameSize) {
+                if (!this.cameras || !this.cameras.main) return;
+                const w = gameSize.width;
+                const h = gameSize.height;
+                const cx = 0; // Fixed center at 0
+
+                const bgW = (this.bg && this.bg.width) || 1024;
+                const bgH = (this.bg && this.bg.height) || 1024;
+                const vp = computeSceneViewport(w, h, bgW, bgH, false);
+                const zoom = vp.zoom;
+                const visibleWidth = vp.visibleWidth;
+
+                this.cameras.main.setViewport(vp.viewportX, vp.viewportY, vp.viewportW, vp.viewportH);
+                this.cameras.main.setZoom(zoom);
+                this.cameras.main.centerOn(0, vp.DESIGN_HEIGHT / 2);
+
+                if (this.bg) {
+                    this.bg.x = cx;
+                    this.bg.y = window.GameConfig.display.bgYOffset;
+                    this.bg.setScale(vp.scaleY);
+                }
+
+                // Reposition Text in 600 logical world & sharpen for current zoom
+                if (this.levelSelectLabel) {
+                    this.levelSelectLabel.x = cx;
+                    this.levelSelectLabel.y = 248;
+                    sharpenText(this.levelSelectLabel, zoom);
+                }
+                if (this.levelCards && this.levelCards.length > 0) {
+                    const maxSpan = Math.min(visibleWidth - 16, 576);
+                    const dynamicSpacing = this.levelCards.length > 1 ? Math.min(192, maxSpan / this.levelCards.length) : 0;
+                    const cardW = Math.min(180, dynamicSpacing > 0 ? dynamicSpacing - 12 : 180);
+                    const cardH = 132;
+                    const cardY = 334;
+                    this.levelCards.forEach((card, idx) => {
+                        const cardX = cx + (idx - (this.levelCards.length - 1) / 2) * dynamicSpacing;
+                        card.bgRect.setPosition(cardX, cardY);
+                        card.bgRect.setSize(cardW, cardH);
+                        card.bgRect.updateDisplayOrigin();
+                        if (card.bgRect.input && card.bgRect.input.hitArea) {
+                            card.bgRect.input.hitArea.setSize(cardW, cardH);
+                        }
+                        card.thumb.setPosition(cardX, cardY - 23);
+                        card.thumb.setDisplaySize(Math.max(60, cardW - 14), 68);
+                        card.label.setPosition(cardX, cardY + 38);
+                        card.label.setScale(1);
+                        if (card.label.width > cardW - 10) {
+                            card.label.setScale((cardW - 10) / card.label.width);
+                        }
+                        sharpenText(card.label, zoom);
+                    });
+                }
+                if (this.pressStartText) {
+                    this.pressStartText.x = cx;
+                    this.pressStartText.y = 442;
+                    sharpenText(this.pressStartText, zoom);
+                }
+                if (this.instructionText) {
+                    this.instructionText.x = cx;
+                    this.instructionText.y = 488;
+                    sharpenText(this.instructionText, zoom);
+                }
+                if (this.controlsText) {
+                    this.controlsText.x = cx;
+                    this.controlsText.y = 535;
+                    this.controlsText.setScale(1);
+                    if (this.controlsText.width > visibleWidth - 20) {
+                        this.controlsText.setScale((visibleWidth - 20) / this.controlsText.width);
+                    }
+                    sharpenText(this.controlsText, zoom);
+                }
+                if (this.highScoreText) {
+                    this.highScoreText.x = cx;
+                    this.highScoreText.y = 40;
+                    sharpenText(this.highScoreText, zoom);
+                }
+                if (this.lbText) {
+                    this.lbText.x = cx;
+                    this.lbText.y = 85;
+                    sharpenText(this.lbText, zoom);
+                }
+            }
+
+            startGame(levelIdOverride) {
+                if (this.isStartingGame) return;
+                const lbOverlay = document.getElementById('leaderboard-overlay');
+                if (lbOverlay && lbOverlay.style.display === 'flex') return;
+                this.isStartingGame = true;
+
+                // Best-effort landscape orientation lock on mobile browsers that allow it
+                if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+
+                // Init music if not already
+                if (!musicEngine) {
+                    musicEngine = new MusicEngine(this);
+                }
+                musicEngine.init();
+
+                // Enable Touch UI on touch-capable devices (or dynamically on first touch)
+                const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+                if (isTouchDevice) {
+                    document.body.classList.add('show-controls');
+                } else {
+                    window.addEventListener('touchstart', () => {
+                        const gs = this.scene.get('GameScene');
+                        if (!gs || !gs.isGameOver) {
+                            document.body.classList.add('show-controls');
+                        }
+                    }, { once: true, passive: true });
+                }
+
+                const chosenLevel = this.levels && this.levels[this.selectedLevelIndex];
+                const targetLevelId = levelIdOverride || (chosenLevel && chosenLevel.id) || window.selectedLevelId || 'loiloi';
+                window.selectedLevelId = targetLevelId;
+                this.scene.start('GameScene', { levelId: targetLevelId });
+            }
+        }
+
+        class GameScene extends Phaser.Scene {
+            constructor() {
+                super('GameScene');
+            }
+
+            init(data) {
+                const levels = window.GameConfig.levels || [];
+                const requestedId = (data && data.levelId) || window.selectedLevelId || (levels[0] && levels[0].id);
+                this.currentLevel = levels.find(l => l.id === requestedId) || levels[0] || {
+                    id: 'loiloi',
+                    name: 'Loi Loi',
+                    textureKey: 'background',
+                    restaurantHitbox: window.GameConfig.display.restaurantHitbox,
+                    newspaper: window.GameConfig.ui.newspaper
+                };
+                window.selectedLevelId = this.currentLevel.id;
+            }
+
+            preload() {
+                // All assets preloaded in LoadingScene
+            }
+
+            cleanupSceneState() {
+                if (this.spawnEvent) {
+                    this.spawnEvent.remove();
+                    this.spawnEvent = null;
+                }
+                if (this.soySauceTimer) {
+                    this.soySauceTimer.remove();
+                    this.soySauceTimer = null;
+                }
+                this.bg = null;
+                this.restaurantHitbox = null;
+                this.debugGraphics = null;
+                this.player = null;
+                this.enemies = null;
+                this.projectiles = null;
+                this.powerups = null;
+                this.pauseText = null;
+                this.exitModalBackdrop = null;
+                this.exitModalBox = null;
+                this.exitTitleText = null;
+                this.exitSubText = null;
+                this.exitYesBtn = null;
+                this.exitYesText = null;
+                this.exitNoBtn = null;
+                this.exitNoText = null;
+                this.healthBar = null;
+                this.scoreText = null;
+                this.springRollHudGraphics = null;
+                this.springRollHudIcon = null;
+                this.springRollHudText = null;
+                this.waveText = null;
+            }
+
+            create() {
+                // Reset state and clear any destroyed object references from a prior session
+                this.cleanupSceneState();
+                this.health = window.GameConfig.level.globals.restaurantHealth;
+                this.isGameOver = false;
+
+                // 1. Background (Selected Level)
+                const bgKey = (this.currentLevel && this.currentLevel.textureKey) || 'background';
+                this.bg = this.add.image(0, window.GameConfig.display.bgYOffset, bgKey).setOrigin(0.5, 0);
+
+                // 2. Restaurant Hitbox (600 World / Balanced)
+                const hb = (this.currentLevel && this.currentLevel.restaurantHitbox) || window.GameConfig.display.restaurantHitbox;
+                this.restaurantHitbox = this.add.rectangle(0, 0, hb.assetWidth, hb.assetHeight, 0x00ff00, 0); // Hitbox (Invisible)
+                this.physics.add.existing(this.restaurantHitbox, true);
+
+                // Debug Visualization
+                if (window.GameConfig.display.debug) {
+                    this.debugGraphics = this.add.graphics();
+                    this.debugGraphics.setDepth(2000);
+                }
+
+                // 3. Player (600 Height World Start / Road Level)
+                const zoom = this.scale.height / 600;
+                const bgImg = this.textures.get(bgKey).getSourceImage();
+                const scaleY = (600 - window.GameConfig.display.bgYOffset) / bgImg.height;
+                const doorX = hb.assetX * scaleY;
+                this.player = new Player(this, doorX, window.GameConfig.level.globals.streetYStart + 10);
+
+                const cx = this.scale.width / 2;
+                const cy = this.scale.height / 2;
+
+                // 4. Enemies
+                this.enemies = this.physics.add.group({
+                    classType: Enemy,
+                    maxSize: 100,
+                    runChildUpdate: true
+                });
+
+                this.projectiles = this.physics.add.group({
+                    classType: SpringRoll,
+                    maxSize: 50,
+                    runChildUpdate: true
+                });
+
+                // 5. Input
+                this.cursors = this.input.keyboard.createCursorKeys();
+                this.keys = this.input.keyboard.addKeys({
+                    punch: Phaser.Input.Keyboard.KeyCodes.Z,
+                    kick: Phaser.Input.Keyboard.KeyCodes.X,
+                    throw: Phaser.Input.Keyboard.KeyCodes.C,
+                    toggleMusic: Phaser.Input.Keyboard.KeyCodes.M,
+                    pause: Phaser.Input.Keyboard.KeyCodes.P,
+                    esc: Phaser.Input.Keyboard.KeyCodes.ESC,
+                    yes: Phaser.Input.Keyboard.KeyCodes.Y,
+                    no: Phaser.Input.Keyboard.KeyCodes.N,
+                    debug: Phaser.Input.Keyboard.KeyCodes.L,
+                    killAll: Phaser.Input.Keyboard.KeyCodes.K
+                });
+
+                // Pause & Exit Prompt State
+                this.isGamePaused = false;
+                this.isExitPromptOpen = false;
+                this.wasPausedBeforeExit = false;
+                this.time.paused = false;
+
+                const uiCfg = window.GameConfig.ui;
+                this.pauseText = this.add.text(0, 300, uiCfg.hud.pauseLabel, {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '64px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.highlight,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 6,
+                    resolution: getTextResolution()
+                }).setOrigin(0.5).setDepth(2000).setVisible(false);
+                sharpenText(this.pauseText);
+
+                this.createExitConfirmUI();
+                this.updateUtilityButtonsUI();
+
+                // 6. UI
+                this.createHealthBar();
+                this.createScoreUI();
+                this.createSpringRollCooldownUI();
+                this.createWaveUI();
+
+                // Initial Resize trigger
+                this.handleResize(this.scale.gameSize, this.scale.baseSize, this.scale.displaySize, this.scale.resolution);
+                // Listen for structural resize
+                this.scale.off('resize', this.handleResize, this);
+                this.scale.on('resize', this.handleResize, this);
+                this.events.once('shutdown', () => {
+                    this.scale.off('resize', this.handleResize, this);
+                    if (this.input && this.input.keyboard) {
+                        this.input.keyboard.removeAllKeys(true);
+                        this.input.keyboard.removeAllListeners();
+                    }
+                    this.cleanupSceneState();
+                });
+
+
+                // 7. Wave Manager
+                this.score = 0;
+                this.wave = 1;
+                this.enemiesKilledInWave = 0;
+                this.totalEnemiesToSpawn = 5; // Wave 1 count
+                this.spawnedCount = 0;
+                this.isWaveActive = true;
+
+                this.startWave(1);
+
+                // 8. Collisions
+                this.physics.add.overlap(this.player.attackHitbox, this.enemies, this.handlePlayerAttack, null, this);
+                // Removed overlap check: enemies now stop via targetX logic in Enemy.update
+                this.physics.add.overlap(this.projectiles, this.enemies, this.handleProjectileHit, null, this);
+
+                // 9. PowerUp Group
+                this.powerups = this.add.group();
+                this.physics.add.overlap(this.player, this.powerups, this.handlePowerUpCollection, null, this);
+            }
+
+            spawnSpringRoll(x, y, flipX, damageMultiplier = 1) {
+                const spring = this.projectiles.get();
+                if (spring) {
+                    spring.init(x, y, flipX, damageMultiplier);
+                }
+            }
+
+            spawnPowerUp(x, y, type) {
+                const pu = this.powerups.getFirstDead(false);
+                if (pu) {
+                    pu.init(x, y, type);
+                } else {
+                    const newPu = new PowerUp(this, x, y, type);
+                    this.powerups.add(newPu);
+                }
+            }
+
+            handlePowerUpCollection(player, powerup) {
+                if (!powerup.active || !powerup.canCollect) return;
+
+                // Effect Logic
+                if (powerup.type === 'SOY_SAUCE') {
+                    // Start Frenzy Mode
+                    this.activateSoySauce();
+                } else if (powerup.type === 'BEER') {
+                    // Heal Player logic
+                    // For now just score bonus?
+                    this.updateScore(500);
+                    this.showDamageNumber(player.x, player.y - 50, window.GameConfig.ui.hud.floaterText.heal);
+                } else if (powerup.type === 'HAMMER') {
+                    // Repair Restaurant
+                    const repair = window.GameConfig.player.powerups.repairAmount;
+                    const maxHP = window.GameConfig.level.globals.restaurantHealth;
+                    this.health = Math.min(this.health + repair, maxHP);
+                    this.updateHealthBar();
+                    this.showDamageNumber(player.x, player.y - 50, window.GameConfig.ui.hud.floaterText.repair);
+                }
+
+                if (musicEngine) musicEngine.playSFX('throw'); // Reuse 'throw' sound for pickup for now
+                powerup.collect();
+            }
+
+            activateSoySauce() {
+                if (this.soySauceTimer) this.soySauceTimer.remove();
+
+                this.player.isFrenzy = true;
+                this.player.setTint(0xff0000); // Red Tint
+                this.showDamageNumber(this.player.x, this.player.y - 60, window.GameConfig.ui.hud.floaterText.frenzy);
+
+                const duration = window.GameConfig.player.powerups.soySauce.durationMs || 10000;
+                this.soySauceTimer = this.time.delayedCall(duration, () => {
+                    if (this.player.active) {
+                        this.player.isFrenzy = false;
+                        this.player.clearTint();
+                    }
+                });
+            }
+
+            update(time, delta) {
+                if (this.isGameOver) return;
+
+                if (Phaser.Input.Keyboard.JustDown(this.keys.toggleMusic)) {
+                    this.toggleMusic();
+                }
+
+                if (this.isExitPromptOpen) {
+                    if (Phaser.Input.Keyboard.JustDown(this.keys.yes)) {
+                        this.confirmExitToMenu();
+                        return;
+                    }
+                    if (Phaser.Input.Keyboard.JustDown(this.keys.no) || Phaser.Input.Keyboard.JustDown(this.keys.esc)) {
+                        this.closeExitPrompt();
+                        return;
+                    }
+                    return;
+                }
+
+                if (Phaser.Input.Keyboard.JustDown(this.keys.esc)) {
+                    this.openExitPrompt();
+                    return;
+                }
+
+                if (Phaser.Input.Keyboard.JustDown(this.keys.pause)) {
+                    this.togglePause();
+                }
+
+                if (this.isGamePaused) return;
+
+                this.player.update(this.cursors, this.keys);
+
+                if (Phaser.Input.Keyboard.JustDown(this.keys.debug) && window.GameConfig.display.debug) {
+                    // Debug info can be added here if needed
+                }
+
+                if (Phaser.Input.Keyboard.JustDown(this.keys.killAll) && window.GameConfig.display.debug) {
+                    this.enemies.getChildren().forEach(e => {
+                        if (e.active) e.takeDamage(1000, 0);
+                    });
+                }
+
+                // Unified Depth Sorting for all game entities
+                if (this.player) this.player.setDepth(this.player.y);
+                if (this.enemies) {
+                    this.enemies.getChildren().forEach(enemy => {
+                        enemy.setDepth(enemy.y);
+                    });
+                }
+                if (this.projectiles) {
+                    this.projectiles.getChildren().forEach(proj => {
+                        proj.setDepth(proj.y);
+                    });
+                }
+                if (this.powerups) {
+                    this.powerups.getChildren().forEach(pu => {
+                        pu.setDepth(pu.y);
+                    });
+                }
+                if (this.bg) this.bg.setDepth(-1000);
+                // Robust Wave Check in Update Loop
+                if (this.isWaveActive && this.spawnedCount >= this.totalEnemiesToSpawn) {
+                    // If no enemies are left alive, but we haven't triggered wave end (wave active is true)
+                    // We check active count. Note: getChildren includes inactive if not careful, countActive is better
+                    if (this.enemies.countActive(true) === 0) {
+                        this.checkWaveProgress();
+                    }
+                }
+            }
+
+            spawnEnemy() {
+                if (this.isGameOver) return;
+
+                if (this.spawnedCount >= this.totalEnemiesToSpawn) {
+                    if (this.spawnEvent) {
+                        this.spawnEvent.remove();
+                        this.spawnEvent = null;
+                        // Wave complete (spawning). Waiting for kills.
+                    }
+                    return;
+                }
+
+                const x = this.spawnX || (this.scale.width + 50);
+                const streetY = window.GameConfig.level.globals.streetYStart;
+                const streetYEnd = window.GameConfig.level.globals.streetYEnd;
+                const y = Phaser.Math.Between(streetY, streetYEnd); // Adjusted range to keep feet on screen
+
+                // Spawn Logic
+                let type = 'A';
+                const waveCfg = window.GameConfig.level.waves;
+                const enemyCfg = window.GameConfig.level.enemies;
+
+                // Boss Wave Logic (1 boss on 1st boss wave, 2 on 2nd, etc.)
+                const isBossWave = (this.wave % waveCfg.bossFrequency === 0);
+                const bossWaveIndex = isBossWave ? Math.floor(this.wave / waveCfg.bossFrequency) : 0;
+                const bossCount = isBossWave
+                    ? Math.min(
+                        this.totalEnemiesToSpawn,
+                        (waveCfg.bossBaseCount || 1) + (bossWaveIndex - 1) * (waveCfg.bossAdditionalPerBossWave !== undefined ? waveCfg.bossAdditionalPerBossWave : 1)
+                    )
+                    : 0;
+                const isBossSpawn = isBossWave && (this.spawnedCount >= this.totalEnemiesToSpawn - bossCount);
+
+                if (isBossSpawn) {
+                    type = waveCfg.bossType;
+                } else if (Array.isArray(enemyCfg.spawnPool) && enemyCfg.spawnPool.length > 0) {
+                    const eligible = [];
+                    let totalWeight = 0;
+                    for (const entry of enemyCfg.spawnPool) {
+                        const minWave = entry.minWave || 1;
+                        if (this.wave >= minWave) {
+                            const wavesActive = this.wave - minWave;
+                            let w = (entry.baseWeight || 0) + wavesActive * (entry.weightPerWave || 0);
+                            if (entry.minWeight !== undefined) w = Math.max(entry.minWeight, w);
+                            if (entry.maxWeight !== undefined) w = Math.min(entry.maxWeight, w);
+                            if (w > 0) {
+                                eligible.push({ type: entry.type, weight: w });
+                                totalWeight += w;
+                            }
+                        }
+                    }
+                    if (totalWeight > 0) {
+                        let roll = Math.random() * totalWeight;
+                        for (const item of eligible) {
+                            roll -= item.weight;
+                            if (roll <= 0) {
+                                type = item.type;
+                                break;
+                            }
+                        }
+                    }
+                } else if (this.wave > 1) {
+                    // Type B Logic
+                    const bParams = enemyCfg.spawnChance;
+                    const chanceB = Math.min(
+                        bParams.B_max,
+                        bParams.B_base + ((this.wave - 1) * bParams.B_increasePerWave)
+                    );
+
+                    if (Math.random() < chanceB) type = 'B';
+                }
+
+                let enemy = this.enemies.getFirstDead(false);
+                if (!enemy) {
+                    enemy = new Enemy(this, x, y, type);
+                    this.enemies.add(enemy);
+                }
+                enemy.init(x, y, type, this.wave);
+                this.spawnedCount++;
+            }
+
+            handleEnemyReachRestaurant(enemy, zone) {
+                if (enemy.state === 'WALK_TO_RESTAURANT') {
+                    // Enemy reached restaurant
+                    enemy.state = 'ATTACK_RESTAURANT';
+                }
+            }
+
+            handlePlayerAttack(zone, enemy) {
+                if (!enemy.active || !zone.body || !zone.body.enable) return;
+                const props = zone.attackProps;
+                if (props && props.damage !== undefined) {
+                    if (zone.hitEnemies && zone.hitEnemies.has(enemy)) return;
+                    if (zone.hitEnemies) zone.hitEnemies.add(enemy);
+                    enemy.takeDamage(props.damage, props.knockback);
+                }
+            }
+
+            handleProjectileHit(spring, enemy) {
+                // strict safety check
+                if (!spring.active || !enemy.active) return;
+
+                // If either is already marked for destruction
+                if (!spring.body || !enemy.body) return;
+
+                if (typeof enemy.takeDamage === 'function') {
+                    enemy.takeDamage(spring.damage, spring.knockback);
+                }
+
+                spring.setActive(false).setVisible(false);
+                spring.body.setEnable(false);
+            }
+
+            damageRestaurant(amount) {
+                if (musicEngine) musicEngine.playSFX('crumble');
+
+                // Visual Debris relative to the actual restaurant hitbox
+                const hb = this.restaurantHitbox;
+                const baseX = hb ? hb.x : -120;
+                const baseY = hb ? hb.y : 300;
+                const halfW = hb && hb.width ? hb.width / 2 : 30;
+                const halfH = hb && hb.height ? hb.height / 2 : 50;
+
+                for (let i = 0; i < 5; i++) {
+                    const debris = this.add.rectangle(
+                        Phaser.Math.Between(baseX - halfW, baseX + halfW),
+                        Phaser.Math.Between(baseY - halfH, baseY + halfH),
+                        4, 4, 0x5e3f28
+                    ).setDepth(2000);
+
+                    this.physics.add.existing(debris);
+                    debris.body.setVelocity(Phaser.Math.Between(-100, 100), Phaser.Math.Between(-200, -50));
+                    debris.body.setGravityY(500);
+
+                    this.tweens.add({
+                        targets: debris,
+                        alpha: 0,
+                        duration: 1000,
+                        onComplete: () => debris.destroy()
+                    });
+                }
+
+                this.health -= amount;
+                if (this.health < 0) this.health = 0;
+                this.updateHealthBar();
+
+                if (this.health <= 0 && !this.isGameOver) {
+                    this.isGameOver = true;
+                    this.gameOverSequence();
+                }
+            }
+
+            createHealthBar() {
+                this.healthBar = this.add.graphics();
+                this.healthBar.setDepth(1000);
+                this.updateHealthBar();
+            }
+
+            updateHealthBar() {
+                this.healthBar.clear();
+                this.healthBar.fillStyle(0x000000);
+                this.healthBar.fillRect(10, 10, 200, 20);
+
+                if (!this.isGameOver) {
+                    const maxHP = window.GameConfig.level.globals.restaurantHealth;
+                    const percent = this.health / maxHP;
+                    const color = percent > 0.5 ? 0x00ff00 : (percent > 0.2 ? 0xffff00 : 0xff0000);
+                    this.healthBar.fillStyle(color);
+                    this.healthBar.fillRect(12, 12, 196 * percent, 16);
+                }
+            }
+
+            createScoreUI() {
+                const uiCfg = window.GameConfig.ui;
+                this.scoreText = this.add.text(230, 10, uiCfg.hud.scoreLabel + '0', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '24px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.primary,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 4,
+                    resolution: getTextResolution()
+                }).setDepth(1000);
+                sharpenText(this.scoreText);
+            }
+
+            createSpringRollCooldownUI() {
+                const uiCfg = window.GameConfig.ui;
+                this.springRollHudX = 10;
+                this.springRollHudY = 38;
+                this.springRollHudGraphics = this.add.graphics().setDepth(1000);
+                this.springRollHudIcon = this.add.image(this.springRollHudX + 18, this.springRollHudY + 18, 'spring_roll').setDepth(1001);
+                const maxDim = Math.max(this.springRollHudIcon.width || 512, this.springRollHudIcon.height || 512);
+                this.springRollHudIcon.setScale(24 / maxDim);
+
+                this.springRollHudText = this.add.text(this.springRollHudX + 44, this.springRollHudY + 9, (uiCfg.hud && uiCfg.hud.throwReadyLabel) || 'READY', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '16px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.success,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 3,
+                    resolution: getTextResolution()
+                }).setDepth(1001);
+                sharpenText(this.springRollHudText);
+
+                this.updateSpringRollCooldownHUD(1, 0);
+            }
+
+            updateSpringRollCooldownHUD(progress = 1, remainingMs = 0) {
+                if (!this.springRollHudGraphics || !this.springRollHudGraphics.scene) return;
+                const uiCfg = window.GameConfig.ui;
+                const r = 18;
+                const cx = (this.springRollHudX || 10) + r;
+                const cy = (this.springRollHudY || 38) + r;
+
+                this.springRollHudGraphics.clear();
+                this.springRollHudGraphics.fillStyle(0x000000, 0.65);
+                this.springRollHudGraphics.fillCircle(cx, cy, r);
+
+                const clamped = Phaser.Math.Clamp(progress, 0, 1);
+                if (clamped >= 1) {
+                    this.springRollHudGraphics.fillStyle(0x00ff00, 0.35);
+                    this.springRollHudGraphics.fillCircle(cx, cy, r - 2);
+                    this.springRollHudGraphics.lineStyle(2, 0x00ff00, 0.9);
+                    this.springRollHudGraphics.strokeCircle(cx, cy, r);
+                } else {
+                    if (clamped > 0.005) {
+                        const startAngle = -Math.PI / 2;
+                        const endAngle = startAngle + (clamped * Math.PI * 2);
+                        this.springRollHudGraphics.fillStyle(0x00ff00, 0.35);
+                        this.springRollHudGraphics.slice(cx, cy, r - 2, startAngle, endAngle, false);
+                        this.springRollHudGraphics.fillPath();
+                    }
+                    this.springRollHudGraphics.lineStyle(2, 0x888888, 0.6);
+                    this.springRollHudGraphics.strokeCircle(cx, cy, r);
+                }
+
+                if (this.springRollHudIcon && this.springRollHudIcon.scene) {
+                    this.springRollHudIcon.setPosition(cx, cy);
+                    if (clamped >= 1) {
+                        this.springRollHudIcon.setAlpha(1).clearTint();
+                    } else {
+                        this.springRollHudIcon.setAlpha(0.45).setTint(0x999999);
+                    }
+                }
+
+                if (this.springRollHudText && this.springRollHudText.scene && this.springRollHudText.style) {
+                    this.springRollHudText.setPosition((this.springRollHudX || 10) + 44, cy - 9);
+                    if (clamped >= 1) {
+                        this.springRollHudText.setText((uiCfg.hud && uiCfg.hud.throwReadyLabel) || 'READY');
+                        this.springRollHudText.setColor(uiCfg.colors.success);
+                        this.springRollHudText.setVisible(true);
+                    } else {
+                        this.springRollHudText.setVisible(false);
+                    }
+                }
+            }
+
+            updateScore(points) {
+                this.score += points;
+                this.scoreText.setText(window.GameConfig.ui.hud.scoreLabel + this.score);
+            }
+
+            showDamageNumber(x, y, amount) {
+                const uiCfg = window.GameConfig.ui;
+                const zoom = (this.cameras && this.cameras.main) ? this.cameras.main.zoom : 1;
+                const text = this.add.text(x, y, amount.toString(), {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '24px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.danger,
+                    stroke: uiCfg.colors.primary,
+                    strokeThickness: 3,
+                    resolution: getTextResolution(zoom)
+                }).setOrigin(0.5).setDepth(2000);
+                sharpenText(text, zoom);
+
+                this.tweens.add({
+                    targets: text,
+                    y: y - 50,
+                    alpha: 0,
+                    duration: 800,
+                    ease: 'Power1',
+                    onComplete: () => text.destroy()
+                });
+            }
+
+            createWaveUI(centerX) {
+                const uiCfg = window.GameConfig.ui;
+                this.waveText = this.add.text(centerX || this.scale.width / 2, 100, '', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '48px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.danger,
+                    stroke: uiCfg.colors.primary,
+                    strokeThickness: 4,
+                    resolution: getTextResolution()
+                }).setOrigin(0.5).setDepth(1000).setAlpha(0);
+                sharpenText(this.waveText);
+            }
+
+            startWave(waveNum) {
+                this.wave = waveNum;
+                this.spawnedCount = 0;
+                this.enemiesKilledInWave = 0;
+                this.isWaveActive = true;
+
+                const waveCfg = window.GameConfig.level.waves;
+
+                // Difficulty Scaling (Exponential count growth & spawn interval decay)
+                if (waveNum === 1) {
+                    this.totalEnemiesToSpawn = waveCfg.initial.count;
+                    this.spawnInterval = waveCfg.initial.intervalMs;
+                } else {
+                    const scaledCount = waveCfg.scaling.countGrowthRate
+                        ? Math.round(waveCfg.initial.count * Math.pow(waveCfg.scaling.countGrowthRate, waveNum - 1))
+                        : waveCfg.initial.count + ((waveNum - 1) * waveCfg.scaling.countIncreasePerWave);
+                    this.totalEnemiesToSpawn = Math.min(
+                        scaledCount,
+                        waveCfg.scaling.maxCount
+                    );
+
+                    const scaledInterval = waveCfg.scaling.intervalDecayRate
+                        ? Math.round(waveCfg.initial.intervalMs * Math.pow(waveCfg.scaling.intervalDecayRate, waveNum - 1))
+                        : waveCfg.initial.intervalMs - ((waveNum - 1) * waveCfg.scaling.intervalDecreasePerWave);
+                    this.spawnInterval = Math.max(
+                        waveCfg.scaling.minIntervalMs,
+                        scaledInterval
+                    );
+                }
+
+                // Announce Wave
+                this.waveText.setText(window.GameConfig.ui.hud.waveLabel + waveNum);
+                this.tweens.add({
+                    targets: this.waveText,
+                    alpha: 1,
+                    duration: 500,
+                    yoyo: true,
+                    hold: 2000,
+                    onComplete: () => {
+                        this.startSpawning();
+                    }
+                });
+            }
+
+            startSpawning() {
+                this.spawnEvent = this.time.addEvent({
+                    delay: this.spawnInterval,
+                    callback: this.spawnEnemy,
+                    callbackScope: this,
+                    loop: true
+                });
+            }
+
+            checkWaveProgress() {
+                // Check by kill count OR if none are left active after spawning is done
+                const allSpawned = this.spawnedCount >= this.totalEnemiesToSpawn;
+                const noneAlive = this.enemies.countActive(true) === 0;
+
+                if (this.enemiesKilledInWave >= this.totalEnemiesToSpawn || (allSpawned && noneAlive)) {
+                    this.isWaveActive = false;
+                    // Wave Complete! Wait a bit then start next
+                    const delay = window.GameConfig.level.globals.postWaveDelayMs;
+                    this.time.delayedCall(delay, () => {
+                        this.startWave(this.wave + 1);
+                    });
+                }
+            }
+
+            gameOverSequence() {
+                // Stop Physics
+                this.physics.pause();
+
+                // Stop Music
+                if (musicEngine && musicEngine.ctx) {
+                    musicEngine.isPlaying = false;
+                    musicEngine.ctx.close();
+                }
+
+                // Show Screen
+                const screen = document.getElementById('game-over-screen');
+                const news = window.GameConfig.ui.newspaper;
+                const levelNews = (this.currentLevel && this.currentLevel.newspaper) || {};
+
+                if (news) {
+                    document.getElementById('news-header').innerText = levelNews.header || news.header;
+                    document.getElementById('news-date').innerText = levelNews.date || news.date;
+                    document.getElementById('news-headline').innerText = levelNews.headline || news.headline;
+                    const photoEl = document.getElementById('news-photo');
+                    if (photoEl) {
+                        photoEl.src = levelNews.image || news.image || 'assets/ruined_restaurant.png';
+                    }
+                    const captionEl = document.getElementById('news-caption');
+                    if (captionEl && (levelNews.caption || news.caption)) {
+                        captionEl.innerText = levelNews.caption || news.caption;
+                    }
+                    const articleDiv = document.getElementById('news-article');
+                    const paragraphs = levelNews.article || news.article;
+                    articleDiv.replaceChildren(...paragraphs.map(p => {
+                        const pEl = document.createElement('p');
+                        pEl.textContent = p;
+                        return pEl;
+                    }));
+                }
+
+                screen.style.display = 'flex';
+
+                // Hide Touch Controls
+                document.body.classList.remove('show-controls');
+
+                const cam = this.cameras.main;
+                cam.shake(500, 0.05);
+
+                // Save High Score
+                const currentHigh = localStorage.getItem(HIGH_SCORE_KEY) || 0;
+                if (this.score > currentHigh) {
+                    localStorage.setItem(HIGH_SCORE_KEY, this.score);
+                }
+
+                // Setup Score Form
+                const submitBtn = document.getElementById('submit-score-btn');
+                const nameInput = document.getElementById('player-name-input');
+
+                // Clear previous inputs
+                nameInput.value = '';
+                const scoreForm = document.getElementById('score-form');
+                if (scoreForm) scoreForm.style.display = 'block';
+
+                // Prevent clicks on form from restarting game
+                const stopProp = (e) => e.stopPropagation();
+                nameInput.addEventListener('pointerdown', stopProp);
+                nameInput.addEventListener('mousedown', stopProp);
+                nameInput.addEventListener('click', stopProp);
+                nameInput.addEventListener('touchstart', stopProp); // Critical for mobile
+
+                // Replace button to clear old listeners
+                const newBtn = submitBtn.cloneNode(true);
+                submitBtn.parentNode.replaceChild(newBtn, submitBtn);
+                newBtn.disabled = false; // Reset state
+                newBtn.textContent = 'SAVE';
+
+                const submitHandler = async (e) => {
+                    e.stopPropagation(); // Prevent restarting
+                    const name = nameInput.value.trim();
+                    if (name && window.submitHighScore) {
+                        newBtn.disabled = true;
+                        const saved = await window.submitHighScore(name, this.score);
+                        if (saved) {
+                            newBtn.textContent = 'SAVED';
+                        } else {
+                            newBtn.disabled = false;
+                        }
+                    }
+                };
+
+                newBtn.addEventListener('click', submitHandler);
+                newBtn.addEventListener('pointerdown', stopProp);
+                newBtn.addEventListener('mousedown', stopProp);
+                newBtn.addEventListener('touchstart', stopProp);
+
+                // Add Restart Listener
+                this.restarting = false;
+                const cleanupAndRestart = (e) => {
+                    if (this.restarting) return;
+                    this.restarting = true;
+
+                    if (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+
+                    // Visual Feedback
+                    screen.style.opacity = '0.5';
+
+                    // Cleanup listeners explicitly
+                    window.removeEventListener('keydown', restartHandlerKey);
+
+                    // Force Reload
+                    window.location.reload();
+                };
+
+                const restartHandlerKey = (e) => {
+                    // Only restart if not typing in input
+                    if (document.activeElement === document.getElementById('player-name-input')) return;
+                    if (e.key === 'Enter') {
+                        cleanupAndRestart(e);
+                    }
+                };
+
+                window.addEventListener('keydown', restartHandlerKey);
+
+                const restartBtn = document.getElementById('restart-btn');
+                if (restartBtn) {
+                    restartBtn.addEventListener('pointerdown', cleanupAndRestart);
+                    restartBtn.addEventListener('click', cleanupAndRestart);
+                }
+            }
+
+            createExitConfirmUI() {
+                const uiCfg = window.GameConfig.ui;
+                const hudCfg = uiCfg.hud || {};
+                const res = getTextResolution();
+
+                this.exitModalBackdrop = this.add.rectangle(0, 300, 600, 600, 0x000000, 0.55)
+                    .setDepth(2099)
+                    .setVisible(false)
+                    .setInteractive();
+
+                this.exitModalBox = this.add.rectangle(0, 300, 440, 195, 0x111111, 0.95)
+                    .setStrokeStyle(4, 0xffff00)
+                    .setDepth(2100)
+                    .setVisible(false);
+
+                this.exitTitleText = this.add.text(0, 245, hudCfg.exitPromptTitle || 'RETURN TO HOME SCREEN?', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '26px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.highlight,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 5,
+                    align: 'center',
+                    resolution: res
+                }).setOrigin(0.5).setDepth(2101).setVisible(false);
+                sharpenText(this.exitTitleText);
+
+                this.exitSubText = this.add.text(0, 284, hudCfg.exitPromptSubtitle || 'PRESS Y TO CONFIRM OR N TO CANCEL', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '15px',
+                    fontStyle: 'bold',
+                    color: uiCfg.colors.primary,
+                    stroke: uiCfg.colors.shadow,
+                    strokeThickness: 3,
+                    align: 'center',
+                    resolution: res
+                }).setOrigin(0.5).setDepth(2101).setVisible(false);
+                sharpenText(this.exitSubText);
+
+                this.exitYesBtn = this.add.rectangle(-95, 344, 150, 46, 0xb30000, 0.95)
+                    .setStrokeStyle(3, 0xffffff)
+                    .setDepth(2101)
+                    .setVisible(false)
+                    .setInteractive({ useHandCursor: true });
+
+                this.exitYesText = this.add.text(-95, 344, hudCfg.exitConfirmYes || '[ Y ] YES', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '20px',
+                    fontStyle: 'bold',
+                    color: '#ffffff',
+                    stroke: '#000000',
+                    strokeThickness: 4,
+                    resolution: res
+                }).setOrigin(0.5).setDepth(2102).setVisible(false);
+                sharpenText(this.exitYesText);
+
+                this.exitNoBtn = this.add.rectangle(95, 344, 150, 46, 0x1e6b1e, 0.95)
+                    .setStrokeStyle(3, 0xffffff)
+                    .setDepth(2101)
+                    .setVisible(false)
+                    .setInteractive({ useHandCursor: true });
+
+                this.exitNoText = this.add.text(95, 344, hudCfg.exitConfirmNo || '[ N ] NO', {
+                    fontFamily: uiCfg.fonts.main,
+                    fontSize: '20px',
+                    fontStyle: 'bold',
+                    color: '#ffffff',
+                    stroke: '#000000',
+                    strokeThickness: 4,
+                    resolution: res
+                }).setOrigin(0.5).setDepth(2102).setVisible(false);
+                sharpenText(this.exitNoText);
+
+                this.exitYesBtn.on('pointerdown', (pointer, localX, localY, event) => {
+                    if (event && event.stopPropagation) event.stopPropagation();
+                    this.confirmExitToMenu();
+                });
+
+                this.exitNoBtn.on('pointerdown', (pointer, localX, localY, event) => {
+                    if (event && event.stopPropagation) event.stopPropagation();
+                    this.closeExitPrompt();
+                });
+            }
+
+            setExitConfirmVisible(visible) {
+                const els = [
+                    this.exitModalBackdrop,
+                    this.exitModalBox,
+                    this.exitTitleText,
+                    this.exitSubText,
+                    this.exitYesBtn,
+                    this.exitYesText,
+                    this.exitNoBtn,
+                    this.exitNoText
+                ];
+                els.forEach(el => {
+                    if (el) el.setVisible(visible);
+                });
+            }
+
+            updateUtilityButtonsUI() {
+                const btnCfg = (window.GameConfig.ui && window.GameConfig.ui.hud && window.GameConfig.ui.hud.mobileButtons) || {};
+                const pauseBtn = document.getElementById('btn-pause');
+                const musicBtn = document.getElementById('btn-music');
+                const exitBtn = document.getElementById('btn-exit');
+
+                if (pauseBtn) {
+                    const paused = Boolean(this.isGamePaused);
+                    pauseBtn.textContent = paused ? (btnCfg.resume || '▶ RESUME') : (btnCfg.pause || '⏸ PAUSE');
+                    pauseBtn.classList.toggle('is-active', paused);
+                    pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+                }
+
+                if (musicBtn) {
+                    const muted = Boolean(musicEngine && musicEngine.isMuted);
+                    musicBtn.textContent = muted ? (btnCfg.musicOff || '🔇 MUTED') : (btnCfg.musicOn || '🔊 MUSIC');
+                    musicBtn.classList.toggle('is-muted', muted);
+                    musicBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+                }
+
+                if (exitBtn) {
+                    exitBtn.textContent = btnCfg.exit || '✖ EXIT';
+                    exitBtn.classList.toggle('is-active', Boolean(this.isExitPromptOpen));
+                }
+            }
+
+            toggleMusic() {
+                if (musicEngine) {
+                    musicEngine.toggle();
+                }
+                this.updateUtilityButtonsUI();
+            }
+
+            setGamePaused(paused) {
+                this.isGamePaused = Boolean(paused);
+                if (this.pauseText) {
+                    this.pauseText.setVisible(this.isGamePaused && !this.isExitPromptOpen);
+                }
+                this.time.paused = this.isGamePaused;
+
+                if (this.isGamePaused) {
+                    this.physics.pause();
+                    this.anims.pauseAll();
+                    this.tweens.pauseAll();
+                } else {
+                    this.physics.resume();
+                    this.anims.resumeAll();
+                    this.tweens.resumeAll();
+                }
+                this.updateUtilityButtonsUI();
+            }
+
+            togglePause() {
+                if (this.isExitPromptOpen) {
+                    this.closeExitPrompt(false);
+                    return;
+                }
+                this.setGamePaused(!this.isGamePaused);
+            }
+
+            openExitPrompt() {
+                if (this.isGameOver || this.isExitPromptOpen) return;
+                this.wasPausedBeforeExit = this.isGamePaused;
+                this.isExitPromptOpen = true;
+                this.setGamePaused(true);
+                this.setExitConfirmVisible(true);
+                this.updateUtilityButtonsUI();
+            }
+
+            closeExitPrompt(restorePreviousPause = true) {
+                if (!this.isExitPromptOpen) return;
+                this.isExitPromptOpen = false;
+                this.setExitConfirmVisible(false);
+                const shouldStayPaused = restorePreviousPause && this.wasPausedBeforeExit;
+                this.wasPausedBeforeExit = false;
+                this.setGamePaused(shouldStayPaused);
+            }
+
+            confirmExitToMenu() {
+                this.isExitPromptOpen = false;
+                this.wasPausedBeforeExit = false;
+                this.setExitConfirmVisible(false);
+                this.isGameOver = false;
+
+                if (this.spawnEvent) {
+                    this.spawnEvent.remove();
+                    this.spawnEvent = null;
+                }
+                if (this.soySauceTimer) {
+                    this.soySauceTimer.remove();
+                    this.soySauceTimer = null;
+                }
+                if (this.tweens) {
+                    this.tweens.killAll();
+                }
+                if (this.time) {
+                    this.time.removeAllEvents();
+                }
+
+                this.setGamePaused(false);
+
+                const currentHigh = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+                if (this.score > currentHigh) {
+                    localStorage.setItem(HIGH_SCORE_KEY, this.score);
+                }
+
+                if (musicEngine) {
+                    musicEngine.stop();
+                }
+
+                document.body.classList.remove('show-controls');
+                InputState.up = false;
+                InputState.down = false;
+                InputState.left = false;
+                InputState.right = false;
+                InputState.punch = false;
+                InputState.kick = false;
+                InputState.throw = false;
+                InputState.active = false;
+
+                // Defer transition out of pointerdown handler to ensure input state cleanly resets
+                setTimeout(() => {
+                    this.scene.start('MenuScene');
+                }, 0);
+            }
+
+            handleResize(gameSize) {
+                if (!this.cameras || !this.cameras.main) return;
+                const width = gameSize.width;
+                const height = gameSize.height;
+
+                this.cameras.main.setScroll(0, 0);
+
+                const bgKey = (this.currentLevel && this.currentLevel.textureKey) || 'background';
+                let bgW = 1024;
+                let bgH = 1024;
+                if (this.bg && this.bg.width) {
+                    bgW = this.bg.width;
+                    bgH = this.bg.height;
+                } else if (this.textures.exists(bgKey)) {
+                    const bgImg = this.textures.get(bgKey).getSourceImage();
+                    if (bgImg) {
+                        bgW = bgImg.width;
+                        bgH = bgImg.height;
+                    }
+                }
+
+                // 1. Compute responsive viewport (fits full 600x600 stage in portrait & reserves bottom space for touch controls)
+                const vp = computeSceneViewport(width, height, bgW, bgH, true);
+                const DESIGN_HEIGHT = vp.DESIGN_HEIGHT;
+                const zoom = vp.zoom;
+                const worldW = vp.visibleWidth;
+                const safe = vp.safe;
+
+                // 2. Apply Camera Viewport & Zoom
+                this.cameras.main.setViewport(vp.viewportX, vp.viewportY, vp.viewportW, vp.viewportH);
+                this.cameras.main.setZoom(zoom);
+                this.cameras.main.setScroll(0, 0);
+                this.cameras.main.centerOn(0, DESIGN_HEIGHT / 2);
+
+                // 3. UI and Background positioning
+                if (this.bg) {
+                    // Do not move bg.x, keep it at 0
+                    this.bg.setScale(vp.scaleY);
+                }
+
+                // Only offset HUD by safe area insets that overlap the active camera viewport
+                const safeTop = Math.max(0, safe.top - vp.viewportY) / zoom;
+                const safeLeft = Math.max(0, safe.left - vp.viewportX) / zoom;
+
+                const leftEdge = -worldW / 2;
+                const topEdge = 0;
+
+                if (this.scoreText) {
+                    // Positioned next to health bar (which is 200px wide + offsets)
+                    this.scoreText.setPosition(leftEdge + safeLeft + 220, topEdge + safeTop + 8);
+                    sharpenText(this.scoreText, zoom);
+                }
+                
+                if (this.healthBar) {
+                    this.healthBar.setPosition(leftEdge + safeLeft, topEdge + safeTop);
+                }
+
+                if (this.springRollHudGraphics) {
+                    this.springRollHudX = leftEdge + safeLeft + 10;
+                    this.springRollHudY = topEdge + safeTop + 36;
+                    if (this.springRollHudText) {
+                        sharpenText(this.springRollHudText, zoom);
+                    }
+                    const p = this.player ? this.player.getSpringRollCooldownProgress() : 1;
+                    const rem = this.player ? this.player.getSpringRollCooldownRemainingMs() : 0;
+                    this.updateSpringRollCooldownHUD(p, rem);
+                }
+
+                if (this.waveText) {
+                    this.waveText.setPosition(0, topEdge + safeTop + 60);
+                    sharpenText(this.waveText, zoom);
+                }
+
+                if (this.pauseText) {
+                    this.pauseText.setPosition(0, 300);
+                    sharpenText(this.pauseText, zoom);
+                }
+
+                if (this.exitTitleText) sharpenText(this.exitTitleText, zoom);
+                if (this.exitSubText) sharpenText(this.exitSubText, zoom);
+                if (this.exitYesText) sharpenText(this.exitYesText, zoom);
+                if (this.exitNoText) sharpenText(this.exitNoText, zoom);
+
+                if (this.player && this.player.body) {
+                    let gw = window.GameConfig.level.globals;
+                    this.player.body.setBoundsRectangle(new Phaser.Geom.Rectangle(-worldW/2, gw.streetYStart - this.player.body.height, worldW, gw.streetYEnd - gw.streetYStart + this.player.body.height + 100));
+                }
+
+                // Update hitbox
+                const rb = (this.currentLevel && this.currentLevel.restaurantHitbox) || window.GameConfig.display.restaurantHitbox;
+                if (this.restaurantHitbox && this.bg && rb) {
+                    const hx = this.bg.x + (rb.assetX * this.bg.scaleX);
+                    const hy = this.bg.y + (rb.assetY * this.bg.scaleY);
+                    const hw = rb.assetWidth * this.bg.scaleX;
+                    const hh = rb.assetHeight * this.bg.scaleY;
+
+                    this.restaurantHitbox.setPosition(hx, hy);
+                    this.restaurantHitbox.width = hw;
+                    this.restaurantHitbox.height = hh;
+                    this.restaurantHitbox.setSize(hw, hh);
+                    if (rb.angle !== undefined) this.restaurantHitbox.setAngle(rb.angle);
+                    if (this.restaurantHitbox.body) {
+                        this.restaurantHitbox.body.setSize(hw, hh);
+                        this.restaurantHitbox.body.updateFromGameObject();
+                    }
+                }
+
+                this.spawnX = worldW/2 + 50;
+
+                // Update all active enemies' bounds
+                if (this.enemies) {
+                    this.enemies.getChildren().forEach(e => {
+                        if (e.body) {
+                            let gw = window.GameConfig.level.globals;
+                            const ww = gw.worldWidth || 4000;
+                            e.body.setBoundsRectangle(new Phaser.Geom.Rectangle(-ww/2 - 100, gw.streetYStart - e.body.height, ww + 200, gw.streetYEnd - gw.streetYStart + e.body.height + 100));
+                        }
+                    });
+                }
+
+            }
+
+            resizeBackground() {
+                // Deprecated
+            }
+        }
+
+        // --- Safe Area Helper ---
+        function getSafeAreaInsets() {
+            const detector = document.getElementById('safe-area-detector');
+            if (!detector) return { top: 0, right: 0, bottom: 0, left: 0 };
+
+            const style = window.getComputedStyle(detector);
+            return {
+                top: parseInt(style.paddingTop) || 0,
+                right: parseInt(style.paddingRight) || 0,
+                bottom: parseInt(style.paddingBottom) || 0,
+                left: parseInt(style.paddingLeft) || 0
+            };
+        }
+
+        // Inject Detector & Orientation Prompt String
+        window.addEventListener('load', () => {
+            if (!document.getElementById('safe-area-detector')) {
+                const div = document.createElement('div');
+                div.id = 'safe-area-detector';
+                div.style.cssText = 'position:absolute; top:0; left:0; width:0; height:0; z-index:-1000; pointer-events:none; padding-top: env(safe-area-inset-top); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left);';
+                document.body.appendChild(div);
+            }
+            const bannerText = document.getElementById('orientation-banner-text');
+            if (bannerText && window.GameConfig && window.GameConfig.ui) {
+                bannerText.textContent = window.GameConfig.ui.orientationPrompt || 'ROTATE TO LANDSCAPE FOR FULLSCREEN';
+            }
+        });
+
+        // --- Classes (Entities) ---
+
+        class Entity extends Phaser.Physics.Arcade.Sprite {
+            constructor(scene, x, y, texture, config, physicsCfg, bobCfg) {
+                // Creating Entity
+                super(scene, x, y, texture);
+
+                if (!config || !physicsCfg || !bobCfg) {
+                    console.error('Entity missing config!', { texture, config, physicsCfg, bobCfg });
+                    return;
+                }
+
+                this.config = config;
+                this.physicsCfg = physicsCfg;
+                this.bobCfg = bobCfg;
+
+                scene.add.existing(this);
+                scene.physics.add.existing(this);
+
+                if (config.scale !== undefined) this.setScale(config.scale);
+                if (physicsCfg.collideWorldBounds !== undefined) this.setCollideWorldBounds(physicsCfg.collideWorldBounds);
+
+                // Default Physics Setup
+                const globals = window.GameConfig.level.globals;
+                if (this.body && physicsCfg) {
+                    const ww = globals.worldWidth || 4000;
+                    this.body.setBoundsRectangle(new Phaser.Geom.Rectangle(-ww/2 - 100, globals.streetYStart, ww + 200, globals.streetYEnd - globals.streetYStart + 100));
+                    this.body.setSize(this.width * physicsCfg.width_pct, this.height * physicsCfg.height_pct);
+                    this.body.setOffset(this.width * physicsCfg.offset_x_pct, this.height * physicsCfg.offset_y_pct);
+                }
+
+                this.displayOriginY = this.height * 0.5;
+                this.baseOriginY = this.height * 0.5;
+                this.isFrenzy = false;
+            }
+
+            applyBobbing() {
+                if (!this.body || !this.bobCfg) return;
+                const isMoving = this.body.velocity.length() > 10;
+                const freq = isMoving ? this.bobCfg.moving.freq : this.bobCfg.idle.freq;
+                const amp = isMoving ? this.bobCfg.moving.amp : this.bobCfg.idle.amp;
+                // Use absolute sine for a "Double Dragon" bounce effect
+                this.displayOriginY = this.baseOriginY + Math.abs(Math.sin(this.scene.time.now / freq)) * amp;
+            }
+        }
+
+        class Player extends Entity {
+            constructor(scene, x, y) {
+                const stats = window.GameConfig.player.baseStats;
+                const bodyCfg = window.GameConfig.player.physics;
+                const bobCfg = window.GameConfig.player.bobbing;
+
+                super(scene, x, y, 'player_idle', stats, bodyCfg, bobCfg);
+
+                this.isAttacking = false;
+                this.lastSpringRollTime = -Infinity;
+                this.throwBtnEl = document.getElementById('btn-throw');
+                this.attackHitbox = scene.add.zone(x, y, 60, 60); // Keep default, update in attack
+                scene.physics.add.existing(this.attackHitbox);
+                this.attackHitbox.body.setEnable(false);
+                this.updateThrowCooldownUI();
+            }
+
+            getSpringRollCooldownMs() {
+                const projCfg = window.GameConfig.player.projectiles && window.GameConfig.player.projectiles.spring_roll;
+                const atkCfg = window.GameConfig.player.attacks && window.GameConfig.player.attacks.throw;
+                if (projCfg && projCfg.cooldownMs !== undefined) return projCfg.cooldownMs;
+                if (atkCfg && atkCfg.cooldownMs !== undefined) return atkCfg.cooldownMs;
+                return 0;
+            }
+
+            getSpringRollCooldownProgress() {
+                const cooldownMs = this.getSpringRollCooldownMs();
+                if (cooldownMs <= 0 || this.lastSpringRollTime === -Infinity) return 1;
+                const elapsed = this.scene.time.now - this.lastSpringRollTime;
+                return Phaser.Math.Clamp(elapsed / cooldownMs, 0, 1);
+            }
+
+            getSpringRollCooldownRemainingMs() {
+                const cooldownMs = this.getSpringRollCooldownMs();
+                if (cooldownMs <= 0 || this.lastSpringRollTime === -Infinity) return 0;
+                const elapsed = this.scene.time.now - this.lastSpringRollTime;
+                return Math.max(0, cooldownMs - elapsed);
+            }
+
+            canThrowSpringRoll() {
+                return this.getSpringRollCooldownProgress() >= 1;
+            }
+
+            updateThrowCooldownUI() {
+                const progress = this.getSpringRollCooldownProgress();
+                const remainingMs = this.getSpringRollCooldownRemainingMs();
+                if (this.scene && this.scene.updateSpringRollCooldownHUD) {
+                    this.scene.updateSpringRollCooldownHUD(progress, remainingMs);
+                }
+                if (!this.throwBtnEl) return;
+                const pct = Math.round(progress * 1000) / 10;
+                this.throwBtnEl.style.setProperty('--value', pct);
+                if (progress < 1) {
+                    this.throwBtnEl.classList.add('on-cooldown');
+                } else {
+                    this.throwBtnEl.classList.remove('on-cooldown');
+                }
+            }
+
+            findGrabTarget() {
+                const enemies = this.scene.enemies;
+                if (!enemies) return null;
+
+                let targetEnemy = null;
+                const grabX = this.x + (this.flipX ? -40 : 40);
+                const grabY = this.y;
+                const grabRadiusSq = 60 * 60; // 60px radius
+
+                enemies.getChildren().forEach(e => {
+                    if (e.active && e.state !== 'STUNNED' && e.state !== 'THROWN') {
+                        const dSq = Phaser.Math.Distance.BetweenPointsSquared({ x: grabX, y: grabY }, { x: e.x, y: e.y });
+                        if (dSq < grabRadiusSq && !targetEnemy) {
+                            targetEnemy = e;
+                        }
+                    }
+                });
+
+                return targetEnemy;
+            }
+
+            update(cursors, keys) {
+                this.attackHitbox.x = this.x + (this.flipX ? -40 : 40);
+                this.attackHitbox.y = this.y;
+
+                this.updateThrowCooldownUI();
+
+                if (this.isAttacking) return;
+
+                // Speed Boost if Frenzy
+                const baseSpeed = window.GameConfig.player.baseStats.speed;
+                const speed = (this.isFrenzy) ? baseSpeed * window.GameConfig.player.powerups.soySauce.speedMultiplier : baseSpeed;
+
+                // Unified Input
+                const cmd = InputManager.getCommand(cursors, keys);
+
+                let vx = 0;
+                let vy = 0;
+
+                if (cmd.left) {
+                    vx = -speed;
+                    this.setFlipX(true);
+                } else if (cmd.right) {
+                    vx = speed;
+                    this.setFlipX(false);
+                }
+
+                if (cmd.up) {
+                    vy = -speed;
+                } else if (cmd.down) {
+                    vy = speed;
+                }
+
+                // Normalize diagonal movement so diagonal speed matches cardinal speed
+                if (vx !== 0 && vy !== 0) {
+                    vx *= Math.SQRT1_2;
+                    vy *= Math.SQRT1_2;
+                }
+
+                this.body.setVelocity(vx, vy);
+
+                this.applyBobbing();
+
+                // Attack Inputs
+                if (cmd.punch) {
+                    this.performAttack('punch');
+                } else if (cmd.kick) {
+                    this.performAttack('kick');
+                } else if (cmd.throw) {
+                    this.performAttack('throw');
+                }
+            }
+
+            performAttack(type) {
+                const cfg = window.GameConfig.player.attacks[type];
+                if (!cfg) return;
+
+                let grabTarget = null;
+                if (type === 'throw') {
+                    grabTarget = this.findGrabTarget();
+                    if (!grabTarget && !this.canThrowSpringRoll()) {
+                        return;
+                    }
+                }
+
+                if (musicEngine) musicEngine.playSFX(cfg.sfx);
+                this.isAttacking = true;
+                this.body.setVelocity(0);
+
+                let duration = cfg.durationMs;
+                this.attackHitbox.hitEnemies = new Set();
+
+                if (cfg.hitboxSize && this.attackHitbox.body) {
+                    this.attackHitbox.setSize(cfg.hitboxSize, cfg.hitboxSize);
+                    this.attackHitbox.body.setSize(cfg.hitboxSize, cfg.hitboxSize);
+                }
+
+                if (type === 'punch') {
+                    this.setTexture('player_punch');
+                    this.attackHitbox.body.setEnable(true);
+                    this.attackHitbox.attackProps = { damage: cfg.damage, knockback: cfg.knockback };
+                } else if (type === 'kick') {
+                    this.setTexture('player_kick');
+                    this.attackHitbox.body.setEnable(true);
+                    this.attackHitbox.attackProps = { damage: cfg.damage, knockback: cfg.knockback };
+                } else if (type === 'throw') {
+                    this.setTexture('player_throw');
+                    this.executeThrow(grabTarget);
+                }
+
+                // Damage Boost if Frenzy
+                if (this.isFrenzy && this.attackHitbox.attackProps) {
+                    this.attackHitbox.attackProps.damage *= window.GameConfig.player.powerups.soySauce.damageMultiplier;
+                }
+
+                this.scene.time.delayedCall(duration, () => {
+                    if (this.active) {
+                        this.isAttacking = false;
+                        this.setTexture('player_idle');
+                        this.attackHitbox.body.setEnable(false);
+                    }
+                });
+            }
+
+            executeThrow(precomputedTarget = null) {
+                // Grab an enemy within proximity
+                const enemies = this.scene.enemies;
+                if (!enemies) return;
+
+                const dmgMult = this.isFrenzy ? window.GameConfig.player.powerups.soySauce.damageMultiplier : 1;
+                const targetEnemy = precomputedTarget || this.findGrabTarget();
+
+                if (targetEnemy) {
+                    // Found an enemy to throw
+                    targetEnemy.state = 'THROWN';
+                    targetEnemy.body.setVelocity(0);
+                    targetEnemy.body.setEnable(false); // disable physics during arc
+
+                    // Throw arc animation for the enemy
+                    const throwDir = this.flipX ? -1 : 1;
+                    const throwDistance = 150;
+                    const endX = this.x + (throwDir * throwDistance);
+                    const endY = this.y;
+
+                    // Y Arc tween
+                    this.scene.tweens.add({
+                        targets: targetEnemy,
+                        y: endY - 100, // Peak of arc
+                        duration: 250,
+                        yoyo: true,
+                        ease: 'Sine.easeOut'
+                    });
+
+                    // X movement tween
+                    this.scene.tweens.add({
+                        targets: targetEnemy,
+                        x: endX,
+                        duration: 500,
+                        ease: 'Linear',
+                        onComplete: () => {
+                            if (targetEnemy.active) {
+                                targetEnemy.y = endY;
+                                targetEnemy.body.setEnable(true);
+                                targetEnemy.takeDamage(50 * dmgMult, throwDir * 100);
+                            }
+                        }
+                    });
+                } else {
+                    // Launch spring roll if no enemy nearby
+                    this.lastSpringRollTime = this.scene.time.now;
+                    this.updateThrowCooldownUI();
+                    this.scene.spawnSpringRoll(this.x, this.y, this.flipX, dmgMult);
+                }
+            }
+        }
+
+        class SpringRoll extends Phaser.Physics.Arcade.Sprite {
+            constructor(scene, x, y) {
+                super(scene, x, y, 'spring_roll');
+            }
+
+            init(x, y, flipX, damageMultiplier = 1) {
+                const cfg = window.GameConfig.player.projectiles.spring_roll;
+                this.setActive(true).setVisible(true);
+                this.body.setEnable(true);
+                this.setPosition(x, y);
+                this.setScale(cfg.scale);
+
+                if (cfg.hitboxRadiusFactor && this.width && this.height) {
+                    const size = Math.max(this.width, this.height) * cfg.hitboxRadiusFactor * 2;
+                    this.body.setSize(size, size);
+                    this.body.setOffset((this.width - size) / 2, (this.height - size) / 2);
+                }
+
+                this.damage = cfg.damage * damageMultiplier;
+                this.knockback = cfg.knockback;
+
+                const speed = cfg.speed;
+                const vx = flipX ? -speed : speed;
+                this.body.setVelocity(vx, 0);
+                this.setFlipX(flipX);
+                this.setRotation(flipX ? Math.PI : 0);
+            }
+
+            update(time, delta) {
+                if (!this.active || (this.scene && (this.scene.isGamePaused || this.scene.isGameOver))) return;
+
+                // Continuous rotation (spin)
+                this.rotation += 0.01 * delta;
+
+                const cfg = window.GameConfig.player.projectiles.spring_roll;
+                if (cfg.tracking.enabled) {
+                    let target = null;
+                    if (cfg.tracking.targetType === 'closest_enemy') {
+                        let minDist = Infinity;
+                        this.scene.enemies.getChildren().forEach(e => {
+                            if (e.active && e.state !== 'THROWN') {
+                                const d = Phaser.Math.Distance.Between(this.x, this.y, e.x, e.y);
+                                if (d < minDist) {
+                                    minDist = d;
+                                    target = e;
+                                }
+                            }
+                        });
+                    }
+
+                    if (target) {
+                        // Smoothly steer towards target using configured turnRate (deg/sec)
+                        const targetAngle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
+                        const currentAngle = Math.atan2(this.body.velocity.y, this.body.velocity.x);
+                        const maxTurn = ((cfg.tracking.turnRate || 1000) * Math.PI / 180) * (delta / 1000);
+                        const newAngle = Phaser.Math.Angle.RotateTo(currentAngle, targetAngle, maxTurn);
+                        this.body.setVelocity(Math.cos(newAngle) * cfg.speed, Math.sin(newAngle) * cfg.speed);
+                    }
+                }
+
+                // Despawn if out of bounds (off-screen)
+                const cam = this.scene.cameras.main;
+                const margin = 100;
+                if (this.x < cam.worldView.left - margin || this.x > cam.worldView.right + margin || 
+                    this.y < cam.worldView.top - margin || this.y > cam.worldView.bottom + margin) {
+                    this.setActive(false).setVisible(false);
+                    this.body.setEnable(false);
+                }
+            }
+        }
+
+        class PowerUp extends Phaser.Physics.Arcade.Sprite {
+            constructor(scene, x, y, type) {
+                super(scene, x, y, 'powerup_sauce'); // Placeholder texture, set in init
+                scene.add.existing(this);
+                scene.physics.add.existing(this);
+                this.init(x, y, type);
+            }
+
+            init(x, y, type) {
+                const globals = window.GameConfig.level.globals;
+                const puCfg = window.GameConfig.player.powerups || {};
+                const scale = puCfg.scale || 0.06;
+                const pickupDelayMs = puCfg.pickupDelayMs !== undefined ? puCfg.pickupDelayMs : 450;
+                const ww = globals.worldWidth || 4000;
+                const clampedY = Phaser.Math.Clamp(y, globals.streetYStart + 5, globals.streetYEnd);
+
+                this.setActive(true).setVisible(true);
+                this.body.setEnable(true);
+                this.setPosition(x, clampedY);
+
+                let textureKey;
+                switch (type) {
+                    case 'SOY_SAUCE': textureKey = 'powerup_sauce'; break;
+                    case 'BEER': textureKey = 'powerup_beer'; break;
+                    case 'HAMMER': textureKey = 'powerup_hammer'; break;
+                }
+                this.setTexture(textureKey);
+                this.type = type;
+                this.setScale(scale);
+
+                if (this.width && this.height) {
+                    const hitW = this.width * 0.6;
+                    const hitH = this.height * 0.6;
+                    this.body.setSize(hitW, hitH);
+                    this.body.setOffset((this.width - hitW) / 2, (this.height - hitH) / 2);
+                }
+
+                this.setCollideWorldBounds(true);
+                this.body.setBoundsRectangle(new Phaser.Geom.Rectangle(-ww / 2, globals.streetYStart, ww, globals.streetYEnd - globals.streetYStart + 20));
+                this.body.setBounce(0.5);
+                this.body.setDrag(150);
+
+                // Toss slightly away from the player so it's clearly visible before pickup
+                let tossDir = Phaser.Math.Between(-80, 80);
+                if (this.scene.player && Math.abs(tossDir) < 30) {
+                    tossDir = (x >= this.scene.player.x) ? 60 : -60;
+                }
+                this.body.setVelocity(tossDir, Phaser.Math.Between(-30, 30));
+
+                // Brief pickup grace period & pop-up bounce animation so player sees the item drop
+                this.canCollect = false;
+                if (this.pickupTimer) this.pickupTimer.remove();
+                if (this.popTween) this.popTween.stop();
+
+                this.baseOriginY = this.height * 0.5;
+                this.displayOriginY = this.baseOriginY;
+                this.popTween = this.scene.tweens.add({
+                    targets: this,
+                    displayOriginY: this.baseOriginY + (this.height * 0.45),
+                    duration: pickupDelayMs / 2,
+                    yoyo: true,
+                    ease: 'Sine.easeOut'
+                });
+
+                this.pickupTimer = this.scene.time.delayedCall(pickupDelayMs, () => {
+                    if (this.active) {
+                        this.canCollect = true;
+                    }
+                });
+
+                if (this.despawnTimer) this.despawnTimer.remove();
+                this.alpha = 1;
+
+                this.despawnTimer = this.scene.time.delayedCall(10000, () => {
+                    if (this.active) {
+                        this.scene.tweens.add({
+                            targets: this,
+                            alpha: 0,
+                            duration: 1000,
+                            onComplete: () => {
+                                this.collect();
+                            }
+                        });
+                    }
+                });
+            }
+
+            collect() {
+                this.canCollect = false;
+                if (this.pickupTimer) this.pickupTimer.remove();
+                if (this.despawnTimer) this.despawnTimer.remove();
+                if (this.popTween) this.popTween.stop();
+                this.setActive(false).setVisible(false);
+                if (this.body) this.body.setEnable(false);
+            }
+        }
+
+        class Enemy extends Entity {
+            constructor(scene, x, y, type) {
+                // Initialize with dummy data, real setup happens in init()
+                super(scene, x, y, 'enemy1', { scale: 1 }, { collideWorldBounds: true, width_pct: 1, height_pct: 1, offset_x_pct: 0, offset_y_pct: 0 }, { moving: {}, idle: {} });
+
+                // Hide and disable immediately for pooled creation
+                this.setActive(false).setVisible(false);
+                if (this.body) this.body.setEnable(false);
+            }
+
+            init(x, y, type, wave) {
+                const config = window.GameConfig.enemies.types[type] || window.GameConfig.enemies.types['A'];
+                const aiCfg = window.GameConfig.enemies.ai;
+                const statScaling = (window.GameConfig.level.enemies && window.GameConfig.level.enemies.statScaling) || {};
+                const waveNum = Math.max(1, wave || (this.scene && this.scene.wave) || 1);
+
+                this.setActive(true).setVisible(true);
+                this.setPosition(x, y);
+                this.body.setEnable(true);
+                this.setTexture(config.texture);
+
+                this.config = config;
+                this.physicsCfg = config.physics || aiCfg.physics;
+                this.bobCfg = aiCfg.bobbing;
+                this.type = type;
+                this.aiConfig = aiCfg;
+
+                // Exponential HP & Speed scaling per wave
+                const hpGrowthRate = statScaling.hpGrowthRate || 1.0;
+                const maxHpMult = statScaling.maxHpMultiplier || 1.0;
+                const hpVariance = (waveNum > 1 && statScaling.hpRandomVariance)
+                    ? Phaser.Math.FloatBetween(1.0, 1.0 + statScaling.hpRandomVariance)
+                    : 1.0;
+                const hpMult = Math.min(maxHpMult, Math.pow(hpGrowthRate, waveNum - 1) * hpVariance);
+                this.hp = Math.round(config.hp * hpMult);
+                this.maxHp = this.hp;
+
+                const speedGrowthRate = statScaling.speedGrowthRate || 1.0;
+                const maxSpeedMult = statScaling.maxSpeedMultiplier || 1.0;
+                const speedMult = Math.min(maxSpeedMult, Math.pow(speedGrowthRate, waveNum - 1));
+                this.speed = Math.round(config.speed * speedMult);
+
+                this.damage = config.damage;
+
+                // Scale sprite size slightly bigger based on increased HP
+                const baseScale = config.scale !== undefined ? config.scale : 0.15;
+                const hpIncreaseRatio = (this.hp / config.hp) - 1;
+                const scalePerHp = statScaling.scalePerHpIncrease !== undefined ? statScaling.scalePerHpIncrease : 0;
+                const maxScaleMult = statScaling.maxScaleMultiplier || 1.6;
+                const scaleMult = Math.min(maxScaleMult, 1 + Math.max(0, hpIncreaseRatio * scalePerHp));
+                this.setScale(baseScale * scaleMult);
+
+                if (this.physicsCfg.collideWorldBounds !== undefined) this.setCollideWorldBounds(this.physicsCfg.collideWorldBounds);
+
+                const globals = window.GameConfig.level.globals;
+                if (this.body && this.physicsCfg) {
+                    const ww = globals.worldWidth || 4000;
+                    this.body.setBoundsRectangle(new Phaser.Geom.Rectangle(-ww/2 - 100, globals.streetYStart, ww + 200, globals.streetYEnd - globals.streetYStart + 100));
+                    this.body.setSize(this.width * this.physicsCfg.width_pct, this.height * this.physicsCfg.height_pct);
+                    this.body.setOffset(this.width * this.physicsCfg.offset_x_pct, this.height * this.physicsCfg.offset_y_pct);
+                }
+
+                this.displayOriginY = this.height * 0.5;
+                this.baseOriginY = this.height * 0.5;
+
+                this.clearTint();
+                this.alpha = 1;
+                if (config.tint !== undefined) {
+                    this.setTint(Number(config.tint));
+                }
+
+                this.state = 'WALK_TO_RESTAURANT';
+                this.attackTimer = 0;
+
+                this.body.setBounce(this.aiConfig.knockback.bounce);
+                this.body.setDrag(this.aiConfig.knockback.drag);
+            }
+
+            update(time, delta) {
+                if (this.scene && (this.scene.isGamePaused || this.scene.isGameOver)) return;
+                this.applyBobbing();
+
+                if (this.state === 'STUNNED') return;
+
+                if (this.state === 'WALK_TO_RESTAURANT') {
+                    // Use dynamic hitbox from scene
+                    const hb = this.scene.restaurantHitbox;
+                    if (!hb) return;
+
+                    // Disable world bounds while walking to the restaurant so they can reach the door
+                    this.body.setCollideWorldBounds(false);
+
+                    // Target the exact center of the restaurant hitbox
+                    const targetX = hb.x;
+                    const targetY = hb.y;
+                    
+                    // Stop only when close to both X and Y targets
+                    const distX = Math.abs(this.x - targetX);
+                    const distY = Math.abs(this.y - targetY);
+                    
+                    if (distX > 5 || distY > 5) {
+                        this.scene.physics.moveTo(this, targetX, targetY, this.speed);
+                        this.setFlipX(targetX > this.x);
+                    } else {
+                        // Reached target point
+                        this.body.setVelocity(0);
+                        this.state = 'ATTACK_RESTAURANT';
+                        // Do NOT re-enable world bounds yet, otherwise they snap back to the street
+                    }
+                }
+                else if (this.state === 'ATTACK_RESTAURANT') {
+                    this.body.setVelocity(0);
+                    if (time > this.attackTimer) {
+                        this.scene.damageRestaurant(this.damage);
+                        this.scene.tweens.add({
+                            targets: this,
+                            x: this.x + 10,
+                            duration: 50,
+                            yoyo: true
+                        });
+                        this.attackTimer = time + this.aiConfig.restaurantAttack.intervalMs;
+                    }
+                }
+                else if (this.state === 'CHASE_PLAYER') {
+                    // Only re-enable world bounds if they are actually in the street area
+                    // This prevents them from "snapping" down when hit near the building.
+                    const streetY = window.GameConfig.level.globals.streetYStart;
+                    if (this.y >= streetY + 20) {
+                        this.body.setCollideWorldBounds(true);
+                    }
+                    
+                    this.scene.physics.moveToObject(this, this.scene.player, this.speed);
+                    this.setFlipX(this.scene.player.x > this.x);
+                    if (time > this.aggroTimeout) {
+                        this.state = 'WALK_TO_RESTAURANT';
+                    }
+                }
+            }
+
+            takeDamage(amount, knockbackX) {
+                if (!this.active) return;
+
+                // 1. Calculate Outcome
+                const willDie = (this.hp - amount) <= 0;
+                let totalPoints = amount;
+
+                if (willDie) {
+                    const killBonus = this.config.killScore;
+                    totalPoints += killBonus; // Show user the BIG number
+                }
+
+                // 2. Visuals & Audio
+                if (musicEngine) musicEngine.playSFX(willDie ? 'die' : 'hit');
+
+                // Floating Text - Show TOTAL points won
+                this.scene.showDamageNumber(this.x, this.y, totalPoints + "!");
+
+                // Smoke Puff (Always, for better feedback)
+                const puff = this.scene.add.image(this.x, this.y, 'smoke_puff');
+                puff.setDepth(this.y + 200);
+                const scaleStart = willDie ? 0.2 : 0.1;
+                const scaleEnd = willDie ? 0.6 : 0.3;
+                puff.setScale(scaleStart);
+
+                this.scene.tweens.add({
+                    targets: puff,
+                    scale: scaleEnd,
+                    alpha: 0,
+                    duration: willDie ? 500 : 300,
+                    ease: 'Power1',
+                    onComplete: () => puff.destroy()
+                });
+
+                if (amount > 15) {
+                    this.scene.cameras.main.shake(100, 0.01);
+                }
+
+                // 3. Apply Damage & Physics
+                this.scene.updateScore(totalPoints);
+                this.hp -= amount;
+
+                let dir = 1;
+                if (this.scene.player && this.scene.player.active) {
+                    dir = (this.x < this.scene.player.x) ? -1 : 1;
+                }
+                this.setTint(0xff0000);
+
+                this.scene.time.delayedCall(100, () => {
+                    if (this.active) {
+                        if (this.config && this.config.tint !== undefined) {
+                            this.setTint(Number(this.config.tint));
+                        } else {
+                            this.clearTint();
+                        }
+                    }
+                });
+
+                // 4. Handle Death
+                if (willDie) {
+                    this.scene.enemiesKilledInWave++;
+
+                    // Enemy Killed Progress
+                    this.scene.checkWaveProgress();
+
+                    // Chance to drop PowerUp
+                    const dropChance = window.GameConfig.player.powerups.dropChance;
+                    if (Math.random() < dropChance) {
+                        const types = ['SOY_SAUCE', 'BEER', 'HAMMER'];
+                        const type = Phaser.Math.RND.pick(types);
+                        this.scene.spawnPowerUp(this.x, this.y, type);
+                    }
+
+                    this.setActive(false).setVisible(false);
+                    this.body.setEnable(false);
+                } else {
+                    // Stun & Physics Knockback Logic
+                    this.state = 'STUNNED';
+                    this.body.setVelocity(knockbackX * dir, 0);
+                    this.scene.time.delayedCall(this.aiConfig.chase.stunDurationMs, () => {
+                        if (this.active) {
+                            this.state = 'CHASE_PLAYER';
+                            this.aggroTimeout = this.scene.time.now + this.aiConfig.chase.aggroDurationMs;
+                        }
+                    });
+                }
+            }
+        }
+
+        const config = {
+            type: Phaser.WEBGL,
+            width: '100%',
+            height: '100%',
+            backgroundColor: '#111',
+            parent: 'game-container',
+            pixelArt: false,
+            antialias: true,
+            roundPixels: true,
+            scale: {
+                mode: Phaser.Scale.RESIZE,
+                autoCenter: Phaser.Scale.NO_CENTER
+            },
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            scene: [BootScene, LoadingScene, MenuScene, GameScene]
+        };
+
+        const game = new Phaser.Game(config);
+        window.game = game;
+
+        // Rotation Stability: Force a refresh after orientation/resize settles
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                if (game && game.scale) {
+                    game.scale.refresh();
+
+                    // Manually trigger scene handles if needed
+                    const currentScene = game.scene.getScenes(true)[0];
+                    if (currentScene && currentScene.handleResize) {
+                        currentScene.handleResize(game.scale.gameSize);
+                    }
+                }
+            }, 250); // 250ms delay for orientation settling
+        });
+
+        // Removed manual window resize listener as Scale.RESIZE handles canvas sizing automatically
+        // Resize handler is managed by Scale.RESIZE in handleResize logic
+
+    </script>
+    <div id="leaderboard-overlay">
+        <div class="leaderboard-modal">
+            <div class="lb-header">HALL OF FAME</div>
+            <ul class="lb-list" id="lb-list">
+                <li class="lb-item">Loading...</li>
+            </ul>
+            <button class="lb-close" onclick="window.closeLeaderboard()">CLOSE</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+        import { getFirestore, collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+        // Firebase Project Configuration (zero-secrets):
+        // 1. Optional local override via window.GameConfig.firebase (see firebase-config.example.js)
+        // 2. Automatic Firebase Hosting runtime config via /__/firebase/init.json
+        // 3. Graceful offline fallback when running locally without Firebase
+        let db = null;
+
+        async function resolveFirebaseConfig() {
+            const localCfg = window.GameConfig && window.GameConfig.firebase;
+            if (localCfg && localCfg.apiKey) {
+                return localCfg;
+            }
+            try {
+                const res = await fetch('/__/firebase/init.json', { cache: 'no-store' });
+                if (!res.ok) return null;
+                const hostingCfg = await res.json();
+                return (hostingCfg && hostingCfg.apiKey) ? hostingCfg : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        const firebaseReady = (async () => {
+            try {
+                const firebaseConfig = await resolveFirebaseConfig();
+                if (!firebaseConfig) {
+                    return null;
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                return db;
+            } catch (e) {
+                console.error("Firebase init error:", e);
+                return null;
+            }
+        })();
+
+        window.submitHighScore = async (name, score) => {
+            await firebaseReady;
+            if (!db) {
+                alert("Leaderboard is offline locally. Deploy to Firebase Hosting or see firebase-config.example.js.");
+                return false;
+            }
+
+            // Security: Regex Check
+            const nameRegex = /^[a-zA-Z0-9 ]{1,12}$/;
+            if (!nameRegex.test(name)) {
+                alert("Invalid Name! Alphanumeric only, max 12 chars.");
+                return false;
+            }
+
+            try {
+                await addDoc(collection(db, "highscores"), {
+                    name: name.toUpperCase(),
+                    score: score,
+                    date: serverTimestamp()
+                });
+                alert("Score Saved!");
+                document.getElementById('score-form').style.display = 'none';
+                return true;
+            } catch (e) {
+                console.error("Error adding score: ", e);
+                alert("Error saving score (Check permissions?): " + e.message);
+                return false;
+            }
+        };
+
+        window.fetchLeaderboard = async () => {
+            const list = document.getElementById('lb-list');
+            list.innerHTML = '<li class="lb-item">Loading...</li>';
+            document.getElementById('leaderboard-overlay').style.display = 'flex';
+
+            await firebaseReady;
+            if (!db) {
+                list.innerHTML = '<li class="lb-item">Leaderboard available on hosted build (or add local Firebase config)</li>';
+                return;
+            }
+
+            try {
+                const q = query(collection(db, "highscores"), orderBy("score", "desc"), limit(10));
+                const snapshot = await getDocs(q);
+                list.innerHTML = '';
+                let rank = 1;
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const li = document.createElement('li');
+                    li.className = 'lb-item';
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = `#${rank} ${data.name}`;
+
+                    const scoreSpan = document.createElement('span');
+                    scoreSpan.textContent = data.score;
+
+                    li.appendChild(nameSpan);
+                    li.appendChild(scoreSpan);
+                    list.appendChild(li);
+                    rank++;
+                });
+                if (snapshot.empty) {
+                    list.innerHTML = '<li class="lb-item">No scores yet!</li>';
+                }
+            } catch (e) {
+                console.error(e);
+                list.innerHTML = '<li class="lb-item">Error loading scores</li>';
+            }
+        };
+
+        window.closeLeaderboard = () => {
+            document.getElementById('leaderboard-overlay').style.display = 'none';
+        };
+    </script>
+</body>
+
+</html>

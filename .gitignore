@@ -1,0 +1,15 @@
+.DS_Store
+.firebase/
+.gemini/
+.antigravitycli/
+.semgrep/
+.semgrep_home/
+.semgrep.yml
+__pycache__/
+tools/
+test_hitbox.js
+LLM_CONTEXT.md
+node_modules/
+dist/
+.firebaserc
+firebase-config.js

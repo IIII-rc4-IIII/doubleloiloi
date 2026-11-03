@@ -1,0 +1,27 @@
+{
+    "hosting": {
+        "public": ".",
+        "ignore": [
+            "firebase.json",
+            "firebase-config.example.js",
+            ".firebaserc.example",
+            "**/.*",
+            "**/.*/**",
+            "**/node_modules/**",
+            "tools/**",
+            "run_game.sh",
+            "test_hitbox.js",
+            "firestore.rules",
+            "AGENTS.md",
+            "README.md",
+            "PATCH_NOTES.md",
+            "LLM_CONTEXT.md",
+            "task.md",
+            "implementation_plan.md",
+            "walkthrough.md"
+        ]
+    },
+    "firestore": {
+        "rules": "firestore.rules"
+    }
+}

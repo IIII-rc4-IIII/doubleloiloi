@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /highscores/{scoreId} {
+      // Allow anyone to read the high scores
+      allow read: if true;
+      
+      // Allow creation only if the data is valid and they are not trying to overwrite
+      // Note: 'create' implies the document doesn't exist yet, so we don't need to check resource == null explicitly for standard create usage,
+      // but strictly 'create' rule separates it from 'update'.
+      allow create: if request.resource.data.keys().hasAll(['name', 'score', 'date'])
+                   && request.resource.data.keys().hasOnly(['name', 'score', 'date'])
+                   && request.resource.data.name is string
+                   && request.resource.data.name.size() > 0
+                   && request.resource.data.name.size() <= 12
+                   && request.resource.data.name.matches('^[A-Z0-9 ]{1,12}$')
+                   && request.resource.data.score is int
+                   && request.resource.data.score >= 0
+                   && request.resource.data.score < 500000
+                   && request.resource.data.date is timestamp
+                   && request.resource.data.date == request.time;
+
+      // Explicitly deny update and delete
+      allow update, delete: if false;
+    }
+  }
+}
