@@ -4,17 +4,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Double Loi Loi — What's New</title>
+  <title>Double Loi Loi — Patch Notes &amp; AI Model History</title>
   <style>
     :root {
+      color-scheme: light dark;
       --bg: #f6f2e8;
       --card-bg: #ffffff;
+      --section-bg: #faf7f0;
       --text: #1c1c1e;
       --muted: #5c5c60;
       --accent: #c92a2a;
       --border: #e4ded0;
       --pill-bg: #fff3cd;
       --pill-text: #7a4f01;
+      --model-bg: #e8f0fe;
+      --model-text: #174ea6;
+      --model-border: #c6dafc;
       --code-bg: #efeae0;
     }
 
@@ -22,12 +27,16 @@
       :root {
         --bg: #121214;
         --card-bg: #1c1c1f;
+        --section-bg: #242428;
         --text: #f2f2f7;
         --muted: #aeaeb2;
         --accent: #ff6b6b;
         --border: #2c2c2e;
         --pill-bg: #3a2e0f;
         --pill-text: #ffd460;
+        --model-bg: #1a2740;
+        --model-text: #8ab4f8;
+        --model-border: #2b4168;
         --code-bg: #2c2c2e;
       }
     }
@@ -38,7 +47,7 @@
 
     body {
       margin: 0;
-      padding: 16px 12px 32px;
+      padding: 16px 12px 36px;
       background-color: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -48,7 +57,7 @@
     }
 
     main {
-      max-width: 560px;
+      max-width: 600px;
       margin: 0 auto;
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -59,8 +68,16 @@
 
     header {
       border-bottom: 2px solid var(--border);
-      padding-bottom: 14px;
-      margin-bottom: 18px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
     }
 
     .badge {
@@ -73,7 +90,17 @@
       letter-spacing: 0.04em;
       padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 8px;
+    }
+
+    .model-badge {
+      display: inline-block;
+      background: var(--model-bg);
+      color: var(--model-text);
+      border: 1px solid var(--model-border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
     }
 
     h1 {
@@ -89,21 +116,45 @@
       font-size: 0.95rem;
     }
 
-    section {
-      margin-bottom: 20px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+    .release {
+      margin-bottom: 26px;
+      padding-bottom: 22px;
+      border-bottom: 2px solid var(--border);
     }
 
-    section:last-of-type {
+    .release:last-of-type {
       margin-bottom: 0;
       padding-bottom: 0;
       border-bottom: none;
     }
 
-    h2 {
-      margin: 0 0 10px 0;
-      font-size: 1.1rem;
+    .release-header {
+      background: var(--section-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .release-title {
+      margin: 0 0 6px 0;
+      font-size: 1.18rem;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .release-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    h3 {
+      margin: 14px 0 8px 0;
+      font-size: 1.02rem;
       color: var(--accent);
       line-height: 1.3;
     }
@@ -139,13 +190,27 @@
 <body>
   <main>
     <header>
-      <span class="badge">Game Update</span>
-      <h1>🥟 Double Loi Loi — What's New</h1>
-      <p>Everything new in the latest updates—celebrating Melbourne's food culture and making defending beloved local institutions wilder, tougher, and much better on your phone!</p>
+      <div class="badge-row">
+        <span class="badge">Patch Notes &amp; History</span>
+        <span class="model-badge">Built with Antigravity + Gemini</span>
+      </div>
+      <h1>🥟 Double Loi Loi — What's New &amp; Evolution</h1>
+      <p>Everything new in the latest updates, plus how the game evolved from its first prototype as each new generation of Gemini models launched.</p>
     </header>
 
-    <section>
-      <h2>🏮 4 Playable Stages</h2>
+    <!-- v2.0 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">🚀 v2.0 — The Multi-Stage &amp; Boss Expansion</h2>
+        <div class="release-meta">
+          <span>Oct – Nov 2026</span>
+          <span class="model-badge">🤖 Gemini 4 Argon</span>
+          <span class="model-badge">⚡ Gemini 3.8 Flash</span>
+          <span class="model-badge">🎨 Gemini 3.1 Flash Image</span>
+        </div>
+      </div>
+
+      <h3>🏮 4 Playable Stages</h3>
       <ul>
         <li><strong>Pick Your Restaurant</strong>: Choose from 4 stages right on the title screen (tap a card or press <code>1</code>–<code>4</code>):
           <ul>
@@ -157,58 +222,137 @@
         </li>
         <li><strong>Custom Game Over Editions</strong>: Each stage has its own <em>Daily Pixel</em> newspaper front page, disaster photo, and story if the restaurant falls.</li>
       </ul>
-    </section>
 
-    <section>
-      <h2>🚜 New Enemies &amp; Wrecking Ball Bosses</h2>
+      <h3>🚜 New Enemies &amp; Wrecking Ball Bosses</h3>
       <ul>
         <li><strong>New Threats &amp; Fresh Enemy Art</strong>:
           <ul>
-            <li><strong>Refreshed Tradie Sprites</strong> and <strong>Tougher Tradies</strong> joining the crew from Wave 2.</li>
+            <li><strong>Refreshed Tradie Sprites</strong> (including the new <strong>Stop-Sign Traffic Controller</strong>) and <strong>Tougher Tradies</strong> joining the crew from Wave 2.</li>
             <li><strong>Speedy Property Developers</strong> sprint in starting Wave 3.</li>
             <li><strong>Bulldozers</strong> rumble down the street from Wave 4 with massive health.</li>
           </ul>
         </li>
-        <li><strong>Wrecking Ball Boss Fights</strong>: Every 5th wave now brings in a giant <strong>Wrecking Ball</strong>—and each boss wave adds another one to the fight (1 on Wave 5, 2 on Wave 10, and so on).</li>
-        <li><strong>Escalating Waves</strong>: Enemies get faster, tougher, and visibly <strong>bigger</strong> in later waves so you can spot the heavy hitters at a glance.</li>
+        <li><strong>Escalating Wrecking Ball Boss Fights</strong>: Every 5th wave brings in a giant <strong>Wrecking Ball</strong>—and each boss wave adds another one to the fight (1 on Wave 5, 2 on Wave 10, and so on).</li>
+        <li><strong>Exponential Wave Scaling</strong>: Enemies get faster, tougher, and visibly <strong>bigger</strong> in later waves so you can spot the heavy hitters at a glance.</li>
       </ul>
-    </section>
 
-    <section>
-      <h2>🥊 Combat &amp; Moves</h2>
+      <h3>🥊 Combat, Cooldowns &amp; Art Polish</h3>
       <ul>
-        <li><strong>Close-Range Grapple Throws</strong>: Press <strong>Throw</strong> right next to an enemy to grab and hurl them across the street for big damage.</li>
         <li><strong>Spring Roll Cooldown &amp; HUD Meter</strong>:
           <ul>
-            <li>Firing a heat-seeking <strong>Spring Roll</strong> from a distance has a <strong>3-second cooldown</strong>, while close-range grabs can still be used anytime.</li>
-            <li>A new <strong>Spring Roll HUD badge</strong> right under the health bar (plus the recharge ring on the mobile Throw button) shows your live cooldown pie and lights up <strong>READY</strong> when you're good to fire.</li>
+            <li>Firing a heat-seeking <strong>Spring Roll</strong> from a distance now has a <strong>3-second cooldown</strong>, while close-range grapple throws can still be used anytime.</li>
+            <li>A <strong>Spring Roll HUD badge</strong> right under the health bar (plus the clock-style recharge ring on the mobile Throw button) shows your live cooldown pie and lights up <strong>READY</strong> when you're good to fire.</li>
           </ul>
         </li>
-        <li><strong>Smoother Homing</strong>: Spring rolls spin through the air, curve smoothly toward the nearest attacker, and get the <strong>Soy Sauce</strong> damage boost.</li>
-        <li><strong>Refreshed Fighter Art</strong>: Updated <strong>Idle</strong>, <strong>Punch</strong>, <strong>Kick</strong>, and <strong>Throw</strong> sprites so every attack flows cleanly without size jumps.</li>
+        <li><strong>Smoother Homing &amp; Boosts</strong>: Spring rolls spin through the air, curve smoothly toward the nearest attacker, and get the <strong>Soy Sauce</strong> damage boost.</li>
+        <li><strong>Refreshed Fighter Art</strong>: Normalized <strong>Idle</strong>, <strong>Punch</strong>, <strong>Kick</strong>, and <strong>Throw</strong> sprites with clean alpha edges so every attack flows without size jumps or white halos.</li>
         <li><strong>Snappier Movement &amp; Hits</strong>: Diagonal walking speed now matches straight-line speed, and punches/kicks register one clean hit per swing.</li>
       </ul>
-    </section>
 
-    <section>
-      <h2>🍾 Power-Ups</h2>
+      <h3>🍾 Power-Ups</h3>
       <ul>
-        <li><strong>New Pixel Art</strong>: Fresh icons for <strong>Soy Sauce</strong> (Frenzy), <strong>Beer</strong> (Bonus Points), and <strong>Hammer</strong> (Repair Restaurant).</li>
+        <li><strong>Transparent Pixel Art</strong>: Updated icons and scaling for <strong>Soy Sauce</strong> (Frenzy), <strong>Beer</strong> (Bonus Points), and <strong>Hammer</strong> (Repair Restaurant).</li>
         <li><strong>Bounce-Out Drops</strong>: Defeated enemies toss pickups onto the street with a quick bounce so you can actually see what you're grabbing.</li>
       </ul>
-    </section>
 
-    <section>
-      <h2>📱 Better on iPhone, Mobile &amp; Desktop</h2>
+      <h3>📱 Better on iPhone, Mobile &amp; Desktop</h3>
       <ul>
         <li><strong>Quick Mobile Controls</strong>: Dedicated top buttons to <strong>Pause/Resume</strong>, <strong>Mute/Unmute Music</strong>, and <strong>Exit</strong> to the home screen at any time.</li>
-        <li><strong>Return to Stage Select (<code>ESC</code> / <code>EXIT</code>)</strong>: Pause and return to the home screen mid-match (with a quick <strong>YES / NO</strong> confirmation) to switch stages while keeping your high score saved. Tapping any stage card instantly selects and launches that level without requiring double-taps.</li>
+        <li><strong>Return to Stage Select (<code>ESC</code> / <code>EXIT</code>)</strong>: Pause and return to the home screen mid-match (with a quick <strong>YES / NO</strong> confirmation) to switch stages while keeping your high score saved. Tapping any stage card instantly selects and launches that level.</li>
         <li><strong>Full Street View in Portrait</strong>: Holding your phone vertically fits the whole stage width on screen, with the D-Pad and buttons tucked neatly underneath instead of covering the action.</li>
         <li><strong>Landscape Tip</strong>: A compact top banner reminds you to rotate sideways for the biggest fullscreen view.</li>
-        <li><strong>Crisp Retina Graphics &amp; Rich Link Previews</strong>: Sharpened all menus, stage cards, scores, and damage popups for phone screens, plus updated social preview artwork when sharing the game link in messages.</li>
-        <li><strong>No Accidental Taps</strong>: Opening the <strong>Hall of Fame</strong> leaderboard or typing your name to save a high score won't accidentally start or restart the game.</li>
+        <li><strong>Crisp Retina Graphics &amp; Rich Link Previews</strong>: Sharpened all menus, stage cards, scores, and damage popups for high-DPI phone screens, plus updated social preview artwork when sharing the game link in iMessage.</li>
+        <li><strong>Security &amp; Open-Source Polish</strong>: Hardened Cloud Firestore leaderboard rules, added Subresource Integrity (SRI) verification, and prepared the repository for GitHub.</li>
       </ul>
-    </section>
+    </article>
+
+    <!-- v1.3 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">🎯 v1.3 — Dual-Mode Throws, Pathfinding &amp; Wrecking Ball Art</h2>
+        <div class="release-meta">
+          <span>May 2026</span>
+          <span class="model-badge">🤖 Gemini 3.5 / 3.1</span>
+          <span class="model-badge">🎨 Image Generation</span>
+        </div>
+      </div>
+      <ul>
+        <li><strong>Dual-Mode Throw (<code>C</code> / <code>THROW</code>)</strong>:
+          <ul>
+            <li><strong>Close-Range Grapple</strong>: Press Throw right next to an enemy to grab and hurl them across the street, knocking down anyone in their path.</li>
+            <li><strong>Ranged Spring Roll</strong>: Press Throw from a distance to launch a spinning, heat-seeking <strong>Spring Roll</strong> at the nearest attacker.</li>
+          </ul>
+        </li>
+        <li><strong>Spinning Projectiles &amp; Off-Screen Despawn</strong>: Fixed spring roll rotation so projectiles spin continuously in flight and cleanly despawn once they leave the street instead of boomeranging back.</li>
+        <li><strong>Wrecking Ball Vehicle Art</strong>: Generated custom pixel-art machinery for the heavy boss unit to match the street perspective.</li>
+        <li><strong>Smarter Doorway Pathfinding</strong>: Calibrated the restaurant doorway target and street boundaries so attackers march straight to the front doors at an angle—and stay near the entrance when hit instead of snapping back down to the road.</li>
+        <li><strong>HUD &amp; Local Server Guardrails</strong>: Fixed top-left health bar anchoring across screen resizes, added the <code>run_game.sh</code> local server launcher with a friendly <code>file://</code> CORS safeguard screen, and added the <strong>PolyForm Noncommercial License</strong>.</li>
+      </ul>
+    </article>
+
+    <!-- v1.2 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">⚡ v1.2 — Phaser 4 Upgrade, Object Pooling &amp; Responsive Viewport</h2>
+        <div class="release-meta">
+          <span>February 2026</span>
+          <span class="model-badge">🤖 Gemini 3.1</span>
+        </div>
+      </div>
+      <ul>
+        <li><strong>Zero-Stutter Object Pooling</strong>: Re-engineered enemies, spring roll projectiles, and power-ups to use pre-allocated Phaser object pools—reusing instances instead of creating and destroying objects mid-brawl so frame rates stay locked at 60 FPS without garbage-collection pauses.</li>
+        <li><strong>Phaser 4 Engine Upgrade</strong>: Migrated the renderer and Arcade Physics pipeline to <strong>Phaser 4.0.0</strong>.</li>
+        <li><strong>Responsive Camera &amp; Viewport Engine</strong>: Built the unified <code>DESIGN_HEIGHT = 600</code> world coordinate system (<code>cx = 0</code>) and dynamic camera zoom/scroll logic so the street scales cleanly across desktop monitors and mobile screens without breaking hitboxes.</li>
+      </ul>
+    </article>
+
+    <!-- v1.1 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">🛡️ v1.1 — Spec-Driven Architecture, Double Dragon Bounce &amp; Security</h2>
+        <div class="release-meta">
+          <span>Late Dec 2025 – Jan 2026</span>
+          <span class="model-badge">🤖 Gemini 3.0</span>
+        </div>
+      </div>
+      <ul>
+        <li><strong>Spec-Driven Development (<code>game-config.js</code>)</strong>: Decoupled all gameplay balance, fighter stats, wave rules, UI strings, and hitboxes out of <code>index.html</code> into a single source of truth (<code>window.GameConfig</code>).</li>
+        <li><strong>Classic "Double Dragon" Bobbing</strong>: Tuned and synchronized the rhythmic sine-wave walking bounce across both the player and oncoming enemies.</li>
+        <li><strong>2.5D Angled Restaurant Hitbox</strong>: Positioned and rotated the restaurant defense zone to align with the isometric storefront windows and doors.</li>
+        <li><strong>Touch Restart Guard</strong>: Updated the Game Over screen on mobile so tapping the high-score name input or leaderboard no longer accidentally restarts the match before you can save your score.</li>
+        <li><strong>Automated Security Scanning</strong>: Integrated <strong>Semgrep</strong> static analysis into the development workflow to catch DOM/XSS and configuration issues early.</li>
+      </ul>
+    </article>
+
+    <!-- v1.0 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">🎮 v1.0 — Arcade Genesis, 8-Bit Audio &amp; Global Leaderboard</h2>
+        <div class="release-meta">
+          <span>December 2025</span>
+          <span class="model-badge">🤖 Gemini 2.5</span>
+          <span class="model-badge">🍌 Nano Banana (Image Gen)</span>
+        </div>
+      </div>
+      <ul>
+        <li><strong>The Original Defense Brawler</strong>: Built the initial single-file Phaser prototype from colored placeholder boxes into a playable street brawler defending <strong>Loi Loi</strong> from waves of oncoming construction workers.</li>
+        <li><strong>Original Pixel Art Cast &amp; Storefront</strong>:
+          <ul>
+            <li>Created the classic <strong>Loi Loi</strong> street scene (<code>Street.png</code>) complete with white road markings and construction barriers.</li>
+            <li>Designed the hero fighter sprites (<strong>Idle</strong>, <strong>Punch</strong>, <strong>Kick</strong>, <strong>Throw</strong>), <strong>Tradie</strong> enemies (<code>Worker1</code>, <code>Worker2</code>), <strong>Spring Roll</strong> projectile, and <strong>Smoke Puff</strong> hit effects using <strong>Nano Banana</strong> transparency processing.</li>
+          </ul>
+        </li>
+        <li><strong>Title Screen &amp; <em>The Daily Pixel</em> Game Over</strong>:
+          <ul>
+            <li>Added the retro arcade title screen with flashing <em>"Press Start"</em> text.</li>
+            <li>Created the satirical <em>Daily Pixel</em> newspaper front page (<em>"LOI LOI IN RUINS!"</em>) shown when the restaurant's health hits zero.</li>
+          </ul>
+        </li>
+        <li><strong>Procedural 8-Bit Chiptune &amp; SFX</strong>: Built a custom zero-dependency <strong>Web Audio API Music Engine</strong> synthesizing a 130 BPM retro arcade Double Dragon-inspired soundtrack and classic punch, kick, hit, and power-up sound effects in real time (with <code>M</code> to mute and <code>P</code> to pause).</li>
+        <li><strong>Power-Up Drops &amp; Wave Progression</strong>: Added <strong>Soy Sauce</strong> (10-second 1.5x speed &amp; 2x damage Frenzy Mode with gold tint), <strong>Beer</strong> (bonus score), and <strong>Hammer</strong> (restaurant HP repair), plus multi-wave spawning and screen-shake hit feedback.</li>
+        <li><strong>Mobile Touch Controls &amp; Firebase Hall of Fame</strong>: Added the on-screen virtual D-Pad and action buttons (<code>PUNCH</code>, <code>KICK</code>, <code>THROW</code>), fixed iOS Web Audio unlock on first touch, and launched live on <strong>Firebase Hosting</strong> (<code>doubleloiloi.web.app</code>) with a global <strong>Cloud Firestore</strong> high-score leaderboard.</li>
+      </ul>
+    </article>
   </main>
 </body>
 
