@@ -218,7 +218,7 @@ window.GameConfig = {
             "tracks": {
                 "main": {
                     "key": "music_main",
-                    "file": "music_main.mp3?v=1",
+                    "file": "music_main.mp3?v=2",
                     "volume": 0.45
                 },
                 "boss": {
