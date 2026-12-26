@@ -4,6 +4,17 @@ Here's everything new in **Double Loi Loi**, plus the complete timeline of how t
 
 ---
 
+## 🎵 v2.1: The Lyria Arcade Soundtrack Update
+**December 2026** · 🤖 **Models:** *Gemini 4 Neon & Lyria*
+
+### 🎸 Remixed 16-Bit Arcade Soundtrack
+- **Main Stage Tribute Theme**: Upgraded the original 8-bit A-minor pentatonic loop into a full Lyria-generated 90s arcade fighting-game remix (*Midnight Market Showdown*), blending retro chiptune leads, FM brass, funk-rock guitar, and plucked pipa accents.
+- **Dynamic Boss Wave Music**: Every 5th wave (when the **Wrecking Ball** boss drops) automatically crossfades into a dedicated high-tempo boss battle theme, then smoothly crossfades back to the main track when the next normal wave starts.
+- **Hybrid Web Audio Engine**: Routes looping MP3 tracks through Web Audio `GainNode` for consistent volume balance and smooth crossfades on both desktop and iOS Safari, while keeping real-time Web Audio combat SFX intact and retaining automatic fallback to the procedural 8-bit synth.
+- **Pause & Mute Sync**: Pausing (`P` / `PAUSE`) or muting (`M` / `MUSIC`) cleanly pauses and resumes playback from the exact track position.
+
+---
+
 ## 🚀 v2.0 — The Multi-Stage & Boss Expansion
 **October – November 2026** · 🤖 **Models:** *Gemini 4 Argon, Gemini 3.8 Flash & Gemini 3.1 Flash Image*
 

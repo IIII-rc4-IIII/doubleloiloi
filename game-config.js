@@ -210,6 +210,25 @@ window.GameConfig = {
     "server": {
         "port": 8000
     },
+    "audio": {
+        "music": {
+            "enabled": true,
+            "volume": 0.45,
+            "fadeMs": 600,
+            "tracks": {
+                "main": {
+                    "key": "music_main",
+                    "file": "music_main.mp3?v=1",
+                    "volume": 0.45
+                },
+                "boss": {
+                    "key": "music_boss",
+                    "file": "music_boss.mp3?v=1",
+                    "volume": 0.5
+                }
+            }
+        }
+    },
     "display": {
         "title": "Double Loi Loi",
         "bgYOffset": 0,

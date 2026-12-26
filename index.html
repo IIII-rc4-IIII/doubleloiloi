@@ -31,7 +31,7 @@
     <meta property="og:description" content="A retro arcade defense brawler celebrating Melbourne's vibrant food culture. Defend beloved local institutions from the construction mob!">
     <meta property="og:image" content="https://doubleloiloi.web.app/assets/menu_background_loiloi.png">
     <meta property="og:type" content="website">
-    <script src="game-config.js?v=18"></script>
+    <script src="game-config.js?v=19"></script>
     <script>document.title = window.GameConfig.display.title || "Double Loi Loi";</script>
     <link rel="icon" type="image/png" href="assets/Punch.png?v=4">
     <style>
@@ -649,10 +649,10 @@
          *    virtual touch controls (floating circular D-Pad, ergonomic action button clusters) into
          *    a single normalized control state object.
          * 
-         * 3. 8-BIT RETRO AUDIO LAYER (MusicEngine):
-         *    Synthesizes custom real-time sound effects and procedurally schedules A-minor pentatonic
-         *    retro arcade melodies using native browser oscillators and
-         *    white noise buffers. No heavy external MP3/WAV assets required.
+         * 3. HYBRID RETRO AUDIO LAYER (MusicEngine):
+         *    Plays looping Lyria-generated arcade soundtrack MP3s (main & boss themes with
+         *    smooth Web Audio GainNode crossfades and automatic fallback to procedural 8-bit
+         *    A-minor pentatonic synthesis) alongside real-time Web Audio combat SFX.
          * 
          * 4. SCENE MANAGERS:
          *    - BootScene: Boots initial engine configuration and loads the loading screen UI.
@@ -878,18 +878,32 @@
             new InputManager();
         });
 
-        // --- 8-Bit Music Engine (Global / Shared) ---
+        // --- Hybrid Arcade Music & SFX Engine (Lyria MP3 + 8-Bit Web Audio Fallback) ---
         class MusicEngine {
             constructor(scene) {
-                this.scene = scene; // Reference to current scene for timers if needed
+                this.scene = scene; // Reference to current scene for cache/timers
                 this.ctx = null;
                 this.noiseBuffer = null;
                 this.isPlaying = false;
                 this.isMuted = false;
-                this.tempo = 130; // High energy
+                this.isPaused = false;
+                this.tempo = 130; // High energy (procedural fallback)
                 this.noteTime = 60 / this.tempo / 4; // 16th notes
                 this.nextNoteTime = 0;
                 this.beatCount = 0;
+
+                // Track playback state (Web Audio AudioBufferSourceNode + GainNode)
+                this.decodedBuffers = {};
+                this.decodingPromises = {};
+                this.activeSource = null;
+                this.activeGain = null;
+                this.activeTrackName = null;
+                this.desiredTrackName = 'main';
+                this.trackOffsets = {};
+                this.trackStartedAt = 0;
+                this.trackStartOffset = 0;
+                this.playGeneration = 0;
+                this.usingFallbackSynth = false;
 
                 // Retro Arcade Pentatonic Scale (A Minor Pentatonic: A, C, D, E, G)
                 this.scale = [
@@ -907,18 +921,33 @@
                 ];
             }
 
-            init() {
+            getMusicConfig() {
+                return (window.GameConfig && window.GameConfig.audio && window.GameConfig.audio.music) || null;
+            }
+
+            getTrackConfig(trackName) {
+                const cfg = this.getMusicConfig();
+                if (!cfg || !cfg.tracks) return null;
+                return cfg.tracks[trackName] || cfg.tracks.main || null;
+            }
+
+            init(scene) {
+                if (scene) this.scene = scene;
+                this.isPaused = false;
+
                 if (this.ctx && this.ctx.state !== 'closed') {
                     if (this.ctx.state === 'suspended') this.ctx.resume();
                     if (!this.isPlaying && !this.isMuted) {
                         this.isPlaying = true;
-                        this.nextNoteTime = this.ctx.currentTime + 0.1;
-                        this.scheduler();
+                        this.startCurrentTrack(false);
                     }
                     return;
                 }
+
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
                 this.ctx = new AudioContext();
+                this.decodedBuffers = {};
+                this.decodingPromises = {};
 
                 // Pre-allocate a 0.5s white noise buffer to avoid per-beat GC churn
                 const maxDuration = 0.5;
@@ -929,20 +958,207 @@
                     data[i] = Math.random() * 2 - 1;
                 }
 
+                // Warm up secondary tracks in background once AudioContext exists
+                const cfg = this.getMusicConfig();
+                if (cfg && cfg.tracks) {
+                    Object.keys(cfg.tracks).forEach((name) => {
+                        if (name !== this.desiredTrackName) {
+                            this.loadTrackBuffer(name).catch(() => {});
+                        }
+                    });
+                }
+
                 if (!this.isMuted) {
                     this.isPlaying = true;
-                    this.nextNoteTime = this.ctx.currentTime + 0.1;
-                    this.scheduler();
+                    this.startCurrentTrack(false);
                 } else {
                     this.isPlaying = false;
+                }
+            }
+
+            async loadTrackBuffer(trackName) {
+                if (!this.ctx || this.ctx.state === 'closed') return null;
+                if (this.decodedBuffers[trackName]) return this.decodedBuffers[trackName];
+                if (this.decodingPromises[trackName]) return this.decodingPromises[trackName];
+
+                const trackCfg = this.getTrackConfig(trackName);
+                if (!trackCfg || !trackCfg.file) return null;
+
+                const promise = (async () => {
+                    try {
+                        let arrayBuffer = null;
+                        const cache = this.scene && this.scene.cache && this.scene.cache.binary;
+                        if (cache && trackCfg.key && cache.exists(trackCfg.key)) {
+                            const cached = cache.get(trackCfg.key);
+                            if (cached instanceof ArrayBuffer && cached.byteLength > 0) {
+                                arrayBuffer = cached.slice(0);
+                            } else if (ArrayBuffer.isView(cached) && cached.byteLength > 0) {
+                                arrayBuffer = cached.buffer.slice(cached.byteOffset, cached.byteOffset + cached.byteLength);
+                            }
+                        }
+                        if (!arrayBuffer) {
+                            const resp = await fetch(`assets/${trackCfg.file}`);
+                            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                            arrayBuffer = await resp.arrayBuffer();
+                        }
+                        if (!this.ctx || this.ctx.state === 'closed') return null;
+                        const decoded = await this.ctx.decodeAudioData(arrayBuffer);
+                        this.decodedBuffers[trackName] = decoded;
+                        return decoded;
+                    } catch (err) {
+                        console.warn(`MusicEngine: failed to load track "${trackName}", falling back to 8-bit synth:`, err);
+                        return null;
+                    } finally {
+                        delete this.decodingPromises[trackName];
+                    }
+                })();
+
+                this.decodingPromises[trackName] = promise;
+                return promise;
+            }
+
+            recordActiveOffset() {
+                if (!this.activeSource || !this.activeTrackName || !this.ctx) return;
+                const buf = this.decodedBuffers[this.activeTrackName];
+                if (!buf || !buf.duration) return;
+                const elapsed = Math.max(0, this.ctx.currentTime - this.trackStartedAt);
+                this.trackOffsets[this.activeTrackName] = (this.trackStartOffset + elapsed) % buf.duration;
+            }
+
+            stopActiveSource(fadeMs = 0) {
+                if (!this.activeSource) return;
+                this.recordActiveOffset();
+
+                const src = this.activeSource;
+                const gain = this.activeGain;
+                this.activeSource = null;
+                this.activeGain = null;
+                this.activeTrackName = null;
+
+                if (fadeMs > 0 && gain && this.ctx && this.ctx.state === 'running') {
+                    const now = this.ctx.currentTime;
+                    const fadeSec = fadeMs / 1000;
+                    try {
+                        gain.gain.cancelScheduledValues(now);
+                        gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+                        gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+                        src.stop(now + fadeSec + 0.05);
+                    } catch (e) {
+                        try { src.stop(); } catch (_) {}
+                    }
+                } else {
+                    try { src.stop(); } catch (_) {}
+                }
+            }
+
+            setTrack(trackName, options = {}) {
+                const target = this.getTrackConfig(trackName) ? trackName : 'main';
+                const resetOffset = Boolean(options.resetOffset);
+                if (resetOffset) {
+                    this.trackOffsets[target] = 0;
+                }
+                const alreadyActiveOrLoading = (this.activeTrackName === target && this.activeSource) || Boolean(this.decodingPromises[target]);
+                if (this.desiredTrackName === target && alreadyActiveOrLoading && !resetOffset) {
+                    return;
+                }
+                this.desiredTrackName = target;
+                if (this.isPlaying && !this.isMuted && !this.isPaused && this.ctx && this.ctx.state !== 'closed') {
+                    this.startCurrentTrack(true);
+                }
+            }
+
+            startCurrentTrack(crossfade = true) {
+                if (!this.isPlaying || this.isMuted || this.isPaused || !this.ctx || this.ctx.state === 'closed') return;
+
+                const cfg = this.getMusicConfig();
+                if (!cfg || cfg.enabled === false || !cfg.tracks) {
+                    this.startFallbackSynth();
+                    return;
+                }
+
+                const targetName = this.desiredTrackName || 'main';
+                const trackCfg = this.getTrackConfig(targetName);
+                if (!trackCfg) {
+                    this.startFallbackSynth();
+                    return;
+                }
+
+                const gen = ++this.playGeneration;
+                const fadeMs = crossfade ? (cfg.fadeMs !== undefined ? cfg.fadeMs : 600) : 0;
+
+                this.loadTrackBuffer(targetName).then((buffer) => {
+                    if (gen !== this.playGeneration || !this.isPlaying || this.isMuted || this.isPaused || !this.ctx || this.ctx.state === 'closed') {
+                        return;
+                    }
+                    if (!buffer) {
+                        this.startFallbackSynth();
+                        return;
+                    }
+
+                    this.usingFallbackSynth = false;
+
+                    // Fade out previous track if switching
+                    if (this.activeSource) {
+                        this.stopActiveSource(fadeMs);
+                    }
+
+                    const source = this.ctx.createBufferSource();
+                    source.buffer = buffer;
+                    source.loop = true;
+
+                    const gainNode = this.ctx.createGain();
+                    const targetVol = trackCfg.volume !== undefined ? trackCfg.volume : (cfg.volume !== undefined ? cfg.volume : 0.45);
+                    const now = this.ctx.currentTime;
+
+                    if (fadeMs > 0) {
+                        gainNode.gain.setValueAtTime(0.0001, now);
+                        gainNode.gain.linearRampToValueAtTime(targetVol, now + fadeMs / 1000);
+                    } else {
+                        gainNode.gain.setValueAtTime(targetVol, now);
+                    }
+
+                    source.connect(gainNode);
+                    gainNode.connect(this.ctx.destination);
+
+                    const rawOffset = this.trackOffsets[targetName] || 0;
+                    const offset = buffer.duration > 0 ? (rawOffset % buffer.duration) : 0;
+                    source.start(now, offset);
+
+                    this.activeSource = source;
+                    this.activeGain = gainNode;
+                    this.activeTrackName = targetName;
+                    this.trackStartedAt = now;
+                    this.trackStartOffset = offset;
+                });
+            }
+
+            startFallbackSynth() {
+                if (!this.ctx || this.ctx.state === 'closed') return;
+                this.stopActiveSource(0);
+                if (this.usingFallbackSynth) return;
+                this.usingFallbackSynth = true;
+                this.nextNoteTime = this.ctx.currentTime + 0.1;
+                this.scheduler();
+            }
+
+            setPaused(paused) {
+                const nextPaused = Boolean(paused);
+                if (this.isPaused === nextPaused) return;
+                this.isPaused = nextPaused;
+
+                if (this.isPaused) {
+                    this.playGeneration++;
+                    this.stopActiveSource(120);
+                    this.usingFallbackSynth = false;
+                } else if (this.isPlaying && !this.isMuted && this.ctx && this.ctx.state !== 'closed') {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    this.startCurrentTrack(true);
                 }
             }
 
             toggle() {
                 this.isMuted = !this.isMuted;
                 this.isPlaying = !this.isMuted;
-                // If turning on, restart scheduler (or init context if needed).
-                // If turning off, scheduler stops itself (checks this.isPlaying).
                 // We do NOT suspend ctx so SFX can still play.
                 if (this.isPlaying) {
                     if (!this.ctx || this.ctx.state === 'closed') {
@@ -950,17 +1166,31 @@
                         return;
                     }
                     if (this.ctx.state === 'suspended') this.ctx.resume();
-                    this.nextNoteTime = this.ctx.currentTime + 0.1;
-                    this.scheduler();
+                    if (!this.isPaused) {
+                        this.startCurrentTrack(true);
+                    }
+                } else {
+                    this.playGeneration++;
+                    this.stopActiveSource(150);
+                    this.usingFallbackSynth = false;
                 }
             }
 
-            stop() {
+            stop(closeContext = false) {
                 this.isPlaying = false;
+                this.isPaused = false;
+                this.playGeneration++;
+                this.usingFallbackSynth = false;
+                this.stopActiveSource(closeContext ? 0 : 150);
+                this.trackOffsets = {};
+                this.desiredTrackName = 'main';
+                if (closeContext && this.ctx && this.ctx.state !== 'closed') {
+                    this.ctx.close();
+                }
             }
 
             scheduler() {
-                if (!this.isPlaying || !this.ctx || this.ctx.state === 'closed') return;
+                if (!this.isPlaying || !this.usingFallbackSynth || this.isPaused || !this.ctx || this.ctx.state === 'closed') return;
 
                 // Lag protection
                 if (this.nextNoteTime < this.ctx.currentTime - 0.5) {
@@ -1299,6 +1529,16 @@
                 // Newspaper/Game Over
                 this.load.image('ruined_restaurant', 'ruined_restaurant.png');
                 this.load.image('paper_texture', 'paper_texture.png');
+
+                // Music Tracks (preloaded as ArrayBuffers for Web Audio decoding in MusicEngine)
+                const musicTracks = window.GameConfig.audio && window.GameConfig.audio.music && window.GameConfig.audio.music.tracks;
+                if (musicTracks) {
+                    Object.values(musicTracks).forEach(track => {
+                        if (track && track.key && track.file) {
+                            this.load.binary(track.key, track.file);
+                        }
+                    });
+                }
             }
 
             drawProgress(value) {
@@ -1683,7 +1923,8 @@
                 if (!musicEngine) {
                     musicEngine = new MusicEngine(this);
                 }
-                musicEngine.init();
+                musicEngine.setTrack('main', { resetOffset: true });
+                musicEngine.init(this);
 
                 // Enable Touch UI on touch-capable devices (or dynamically on first touch)
                 const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -2318,6 +2559,10 @@
                 this.isWaveActive = true;
 
                 const waveCfg = window.GameConfig.level.waves;
+                const isBossWave = Boolean(waveCfg.bossFrequency && (waveNum % waveCfg.bossFrequency === 0));
+                if (musicEngine) {
+                    musicEngine.setTrack(isBossWave ? 'boss' : 'main');
+                }
 
                 // Difficulty Scaling (Exponential count growth & spawn interval decay)
                 if (waveNum === 1) {
@@ -2384,9 +2629,8 @@
                 this.physics.pause();
 
                 // Stop Music
-                if (musicEngine && musicEngine.ctx) {
-                    musicEngine.isPlaying = false;
-                    musicEngine.ctx.close();
+                if (musicEngine) {
+                    musicEngine.stop(true);
                 }
 
                 // Show Screen
@@ -2657,6 +2901,9 @@
                     this.anims.resumeAll();
                     this.tweens.resumeAll();
                 }
+                if (musicEngine) {
+                    musicEngine.setPaused(this.isGamePaused);
+                }
                 this.updateUtilityButtonsUI();
             }
 
@@ -2707,15 +2954,15 @@
                     this.time.removeAllEvents();
                 }
 
+                if (musicEngine) {
+                    musicEngine.stop();
+                }
+
                 this.setGamePaused(false);
 
                 const currentHigh = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
                 if (this.score > currentHigh) {
                     localStorage.setItem(HIGH_SCORE_KEY, this.score);
-                }
-
-                if (musicEngine) {
-                    musicEngine.stop();
                 }
 
                 document.body.classList.remove('show-controls');
