@@ -31,7 +31,7 @@
     <meta property="og:description" content="A retro arcade defense brawler celebrating Melbourne's vibrant food culture. Defend beloved local institutions from the construction mob!">
     <meta property="og:image" content="https://doubleloiloi.web.app/assets/menu_background_loiloi.png">
     <meta property="og:type" content="website">
-    <script src="game-config.js?v=21"></script>
+    <script src="game-config.js?v=26"></script>
     <script>document.title = window.GameConfig.display.title || "Double Loi Loi";</script>
     <link rel="icon" type="image/png" href="assets/Punch.png?v=4">
     <style>
@@ -539,6 +539,91 @@
             font-family: inherit;
             cursor: pointer;
             cursor: hand;
+        }
+
+        /* Story Dialog (Native <dialog> matching Leaderboard parchment style) */
+        dialog.retro-dialog {
+            background: #e3d5b8;
+            color: #1a1a1a;
+            border: 4px solid #1a1a1a;
+            padding: 18px 20px;
+            width: min(90vw, 440px);
+            max-height: 85svh;
+            overflow-y: auto;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            margin: auto;
+            touch-action: pan-y;
+        }
+
+        dialog.retro-dialog:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog.retro-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
+        .story-header {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 0 0 14px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .story-body {
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #1a1a1a;
+        }
+
+        .story-body p {
+            margin: 0 0 10px;
+        }
+
+        .story-body p:last-child {
+            margin-bottom: 0;
+        }
+
+        .story-disclaimer {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #666;
+            font-size: 11px;
+            line-height: 1.35;
+            color: #4a4236;
+            text-align: center;
+        }
+
+        .story-actions {
+            margin-top: 14px;
+        }
+
+        .story-actions .lb-close {
+            margin-top: 0;
+        }
+
+        @media (max-width: 480px) {
+            dialog.retro-dialog {
+                padding: 14px 16px;
+            }
+
+            .story-header {
+                font-size: 20px;
+                margin-bottom: 10px;
+            }
+
+            .story-body {
+                font-size: 13px;
+                line-height: 1.4;
+            }
         }
 
         /* Game Over Inputs */
@@ -1339,8 +1424,9 @@
 
         // --- Crisp Text & Viewport Helpers ---
         function getTextResolution(zoom = 1) {
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
             const effectiveZoom = Math.max(0.75, zoom || 1);
-            return Math.min(3, Math.max(1.5, Math.round(effectiveZoom * 4) / 2));
+            return Math.min(4, Math.max(2, Math.ceil(effectiveZoom * dpr * 2) / 2));
         }
 
         function sharpenText(textObj, zoom = 1) {
@@ -1621,14 +1707,16 @@
 
                 // Level Select Header
                 const textRes = getTextResolution(h / 600);
-                this.levelSelectLabel = this.add.text(cx, 248, uiCfg.menu.levelSelectLabel || 'SELECT STAGE:', {
+                this.levelSelectLabel = this.add.text(cx, 260, uiCfg.menu.levelSelectLabel || 'SELECT STAGE:', {
                     fontFamily: uiCfg.fonts.main,
-                    fontSize: '24px',
+                    fontSize: '20px',
                     fontStyle: 'bold',
-                    color: uiCfg.colors.highlight,
+                    color: uiCfg.colors.primary,
                     stroke: uiCfg.colors.shadow,
                     strokeThickness: 4,
-                    shadow: { offsetX: 1, offsetY: 1, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    letterSpacing: 2,
+                    shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    padding: { x: 4, y: 2 },
                     resolution: textRes
                 }).setOrigin(0.5);
                 sharpenText(this.levelSelectLabel);
@@ -1637,10 +1725,10 @@
                 this.levelCards = [];
                 this.interactiveLevelZones = [];
                 const cardW = this.levels.length > 3 ? 136 : 180;
-                const cardH = 132;
+                const cardH = 128;
                 const spacing = this.levels.length > 3 ? 146 : 192;
                 const startX = cx - ((this.levels.length - 1) * spacing) / 2;
-                const cardY = 334;
+                const cardY = 338;
 
                 this.levels.forEach((lvl, idx) => {
                     const cardX = startX + idx * spacing;
@@ -1673,6 +1761,10 @@
 
                     const onSelectCard = (pointer, localX, localY, event) => {
                         if (event && event.stopPropagation) event.stopPropagation();
+                        if (!this.isMenuRevealed) {
+                            this.revealMenuImmediate();
+                            return;
+                        }
                         this.selectLevel(idx);
                         this.startGame(lvl.id);
                     };
@@ -1688,7 +1780,7 @@
                 this.selectLevel(this.selectedLevelIndex);
 
                 // "Press Start" Text
-                this.pressStartText = this.add.text(cx, 442, uiCfg.menu.title, {
+                this.pressStartText = this.add.text(cx, 434, uiCfg.menu.title, {
                     fontFamily: uiCfg.fonts.main,
                     fontSize: '44px',
                     fontStyle: 'bold',
@@ -1700,84 +1792,196 @@
                 }).setOrigin(0.5);
                 sharpenText(this.pressStartText);
 
-                this.instructionText = this.add.text(cx, 488, uiCfg.menu.instructions, {
+                this.instructionText = this.add.text(cx, 474, uiCfg.menu.instructions, {
                     fontFamily: uiCfg.fonts.main,
-                    fontSize: '22px',
+                    fontSize: '20px',
                     fontStyle: 'bold',
                     color: uiCfg.colors.primary,
                     stroke: uiCfg.colors.shadow,
                     strokeThickness: 4,
+                    letterSpacing: 1.5,
+                    shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    padding: { x: 4, y: 2 },
                     resolution: textRes
                 }).setOrigin(0.5);
                 sharpenText(this.instructionText);
 
-                this.controlsText = this.add.text(cx, 535, uiCfg.menu.controls, {
+                this.controlsBg = this.add.rectangle(cx, 562, 560, 26, 0x0a0a0a, 0.82)
+                    .setStrokeStyle(1, 0x444444)
+                    .setOrigin(0.5);
+
+                this.controlsText = this.add.text(cx, 562, uiCfg.menu.controls, {
                     fontFamily: uiCfg.fonts.main,
-                    fontSize: '15px',
+                    fontSize: '13px',
                     fontStyle: 'bold',
-                    color: '#eeeeee',
+                    color: '#f2f2f2',
                     stroke: uiCfg.colors.shadow,
-                    strokeThickness: 3,
-                    shadow: { offsetX: 1, offsetY: 1, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    strokeThickness: 2,
+                    padding: { x: 4, y: 2 },
                     resolution: textRes
                 }).setOrigin(0.5);
                 sharpenText(this.controlsText);
 
-                // High Score Display
-                this.highScoreText = this.add.text(cx, 40, `HIGH SCORE: ${highScore}`, {
+                // High Score Display (below DOUBLE LOI LOI logo so title art is unobstructed)
+                this.highScoreText = this.add.text(cx, 232, `HIGH SCORE: ${highScore}`, {
                     fontFamily: uiCfg.fonts.main,
-                    fontSize: '32px',
+                    fontSize: '22px',
                     fontStyle: 'bold',
                     color: uiCfg.colors.highlight,
                     stroke: uiCfg.colors.shadow,
                     strokeThickness: 4,
+                    letterSpacing: 2,
+                    shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                    padding: { x: 4, y: 2 },
                     resolution: textRes
                 }).setOrigin(0.5);
                 sharpenText(this.highScoreText);
 
-                // Leaderboard Button
-                this.lbText = this.add.text(cx, 85, uiCfg.menu.leaderboardBtn, {
-                    fontFamily: uiCfg.fonts.main,
-                    fontSize: '20px',
-                    color: uiCfg.colors.success,
-                    fontStyle: 'bold',
-                    stroke: uiCfg.colors.shadow,
-                    strokeThickness: 4,
-                    resolution: textRes
-                }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-                sharpenText(this.lbText);
+                // Bottom Action Pills: [ STORY ] and [ LEADERBOARD ]
+                this.interactiveMenuZones = [];
+                const createMenuPill = (label, onClick) => {
+                    const bg = this.add.rectangle(cx, 518, 120, 32, 0x111111, 0.9)
+                        .setStrokeStyle(2, 0xd4a943)
+                        .setOrigin(0.5)
+                        .setInteractive({ useHandCursor: true });
 
-                this.lbText.on('pointerdown', (pointer, localX, localY, event) => {
-                    if (event && event.stopPropagation) event.stopPropagation();
+                    const txt = this.add.text(cx, 518, label, {
+                        fontFamily: uiCfg.fonts.main,
+                        fontSize: '15px',
+                        color: uiCfg.colors.primary,
+                        fontStyle: 'bold',
+                        stroke: uiCfg.colors.shadow,
+                        strokeThickness: 3,
+                        letterSpacing: 1.5,
+                        shadow: { offsetX: 2, offsetY: 2, color: uiCfg.colors.shadow, blur: 0, stroke: true, fill: true },
+                        padding: { x: 4, y: 2 },
+                        resolution: textRes
+                    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+                    sharpenText(txt);
+
+                    const setHover = (hovered) => {
+                        bg.setFillStyle(hovered ? 0x2a1a00 : 0x111111, hovered ? 0.96 : 0.9);
+                        bg.setStrokeStyle(2, hovered ? 0xffff00 : 0xd4a943);
+                        txt.setColor(hovered ? uiCfg.colors.highlight : uiCfg.colors.primary);
+                    };
+
+                    const handleDown = (pointer, localX, localY, event) => {
+                        if (event && event.stopPropagation) event.stopPropagation();
+                    };
+
+                    const handleUp = (pointer, localX, localY, event) => {
+                        if (event && event.stopPropagation) event.stopPropagation();
+                        if (!this.isMenuRevealed) {
+                            this.revealMenuImmediate();
+                            return;
+                        }
+                        // Defer past the current pointerup/click cycle so native <dialog closedby="any">
+                        // does not immediately light-dismiss when the button sits outside the dialog bounds.
+                        setTimeout(() => onClick(), 0);
+                    };
+
+                    [bg, txt].forEach((obj) => {
+                        obj.on('pointerover', () => setHover(true));
+                        obj.on('pointerout', () => setHover(false));
+                        obj.on('pointerdown', handleDown);
+                        obj.on('pointerup', handleUp);
+                    });
+
+                    this.interactiveMenuZones.push(bg, txt);
+                    return { bg, txt };
+                };
+
+                this.storyPill = createMenuPill(uiCfg.menu.storyBtn || '[ STORY ]', () => {
+                    if (window.openStoryModal) window.openStoryModal();
+                });
+                this.lbPill = createMenuPill(uiCfg.menu.leaderboardBtn || '[ LEADERBOARD ]', () => {
                     if (window.fetchLeaderboard) window.fetchLeaderboard();
                 });
+                this.lbText = this.lbPill.txt;
 
-                // Flashing Logic
-                this.tweens.add({
-                    targets: this.pressStartText,
-                    alpha: 0,
-                    duration: 500,
-                    yoyo: true,
-                    repeat: -1,
-                    onStart: () => {
-                        this.pressStartText.setColor('#ffae00');
-                    },
-                    onYoyo: () => {
-                        this.pressStartText.setColor('#ff0000');
+                // Fade-in menu UI over the background so the full artwork is visible first
+                this.isMenuRevealed = false;
+                this.pressStartFlashTween = null;
+                this.menuOverlayItems = [
+                    this.highScoreText,
+                    this.levelSelectLabel,
+                    ...this.levelCards.flatMap(c => [c.bgRect, c.thumb, c.label]),
+                    this.pressStartText,
+                    this.instructionText,
+                    this.storyPill.bg,
+                    this.storyPill.txt,
+                    this.lbPill.bg,
+                    this.lbPill.txt,
+                    this.controlsBg,
+                    this.controlsText
+                ].filter(Boolean);
+
+                const startPressStartFlash = () => {
+                    if (this.pressStartFlashTween || !this.pressStartText) return;
+                    this.pressStartText.setAlpha(1);
+                    this.pressStartFlashTween = this.tweens.add({
+                        targets: this.pressStartText,
+                        alpha: 0,
+                        duration: 500,
+                        yoyo: true,
+                        repeat: -1,
+                        onStart: () => {
+                            this.pressStartText.setColor('#ffae00');
+                        },
+                        onYoyo: () => {
+                            this.pressStartText.setColor('#ff0000');
+                        }
+                    });
+                };
+
+                this.revealMenuImmediate = () => {
+                    if (this.isMenuRevealed) return;
+                    this.isMenuRevealed = true;
+                    if (this.menuIntroTween) {
+                        this.menuIntroTween.stop();
+                        this.menuIntroTween = null;
                     }
-                });
+                    this.menuOverlayItems.forEach(obj => obj.setAlpha(1));
+                    startPressStartFlash();
+                };
+
+                const introDelayMs = uiCfg.menu.introDelayMs ?? 900;
+                const introFadeMs = uiCfg.menu.introFadeMs ?? 600;
+                if (introDelayMs > 0 || introFadeMs > 0) {
+                    this.menuOverlayItems.forEach(obj => obj.setAlpha(0));
+                    this.menuIntroTween = this.tweens.add({
+                        targets: this.menuOverlayItems,
+                        alpha: 1,
+                        delay: introDelayMs,
+                        duration: introFadeMs,
+                        ease: 'Sine.easeOut',
+                        onStart: () => {
+                            this.isMenuRevealed = true;
+                        },
+                        onComplete: () => {
+                            this.menuIntroTween = null;
+                            this.isMenuRevealed = true;
+                            startPressStartFlash();
+                        }
+                    });
+                } else {
+                    this.isMenuRevealed = true;
+                    startPressStartFlash();
+                }
 
                 // Input
                 this.input.keyboard.on('keydown-LEFT', () => {
+                    this.revealMenuImmediate();
                     this.selectLevel((this.selectedLevelIndex - 1 + this.levels.length) % this.levels.length);
                 });
                 this.input.keyboard.on('keydown-RIGHT', () => {
+                    this.revealMenuImmediate();
                     this.selectLevel((this.selectedLevelIndex + 1) % this.levels.length);
                 });
-                this.input.keyboard.on('keydown-ONE', () => this.selectLevel(0));
-                this.input.keyboard.on('keydown-TWO', () => { if (this.levels.length > 1) this.selectLevel(1); });
-                this.input.keyboard.on('keydown-THREE', () => { if (this.levels.length > 2) this.selectLevel(2); });
-                this.input.keyboard.on('keydown-FOUR', () => { if (this.levels.length > 3) this.selectLevel(3); });
+                this.input.keyboard.on('keydown-ONE', () => { this.revealMenuImmediate(); this.selectLevel(0); });
+                this.input.keyboard.on('keydown-TWO', () => { this.revealMenuImmediate(); if (this.levels.length > 1) this.selectLevel(1); });
+                this.input.keyboard.on('keydown-THREE', () => { this.revealMenuImmediate(); if (this.levels.length > 2) this.selectLevel(2); });
+                this.input.keyboard.on('keydown-FOUR', () => { this.revealMenuImmediate(); if (this.levels.length > 3) this.selectLevel(3); });
 
                 this.input.keyboard.on('keydown-ENTER', () => {
                     this.startGame();
@@ -1788,7 +1992,11 @@
                 });
 
                 this.input.on('pointerdown', (pointer, currentlyOver) => {
-                    if (currentlyOver && (currentlyOver.includes(this.lbText) || currentlyOver.some(obj => this.interactiveLevelZones.includes(obj)))) return;
+                    if (!this.isMenuRevealed) {
+                        this.revealMenuImmediate();
+                        return;
+                    }
+                    if (currentlyOver && (currentlyOver.some(obj => this.interactiveMenuZones.includes(obj)) || currentlyOver.some(obj => this.interactiveLevelZones.includes(obj)))) return;
                     this.startGame();
                 });
 
@@ -1850,15 +2058,15 @@
                 // Reposition Text in 600 logical world & sharpen for current zoom
                 if (this.levelSelectLabel) {
                     this.levelSelectLabel.x = cx;
-                    this.levelSelectLabel.y = 248;
+                    this.levelSelectLabel.y = 260;
                     sharpenText(this.levelSelectLabel, zoom);
                 }
                 if (this.levelCards && this.levelCards.length > 0) {
                     const maxSpan = Math.min(visibleWidth - 16, 576);
                     const dynamicSpacing = this.levelCards.length > 1 ? Math.min(192, maxSpan / this.levelCards.length) : 0;
                     const cardW = Math.min(180, dynamicSpacing > 0 ? dynamicSpacing - 12 : 180);
-                    const cardH = 132;
-                    const cardY = 334;
+                    const cardH = 128;
+                    const cardY = 338;
                     this.levelCards.forEach((card, idx) => {
                         const cardX = cx + (idx - (this.levelCards.length - 1) / 2) * dynamicSpacing;
                         card.bgRect.setPosition(cardX, cardY);
@@ -1879,32 +2087,59 @@
                 }
                 if (this.pressStartText) {
                     this.pressStartText.x = cx;
-                    this.pressStartText.y = 442;
+                    this.pressStartText.y = 434;
                     sharpenText(this.pressStartText, zoom);
                 }
                 if (this.instructionText) {
                     this.instructionText.x = cx;
-                    this.instructionText.y = 488;
+                    this.instructionText.y = 474;
                     sharpenText(this.instructionText, zoom);
                 }
                 if (this.controlsText) {
                     this.controlsText.x = cx;
-                    this.controlsText.y = 535;
+                    this.controlsText.y = 562;
                     this.controlsText.setScale(1);
-                    if (this.controlsText.width > visibleWidth - 20) {
-                        this.controlsText.setScale((visibleWidth - 20) / this.controlsText.width);
+                    const maxCtrlW = visibleWidth - 28;
+                    if (this.controlsText.width > maxCtrlW) {
+                        this.controlsText.setScale(maxCtrlW / this.controlsText.width);
                     }
                     sharpenText(this.controlsText, zoom);
+                    if (this.controlsBg) {
+                        const bgW = Math.min(visibleWidth - 12, Math.ceil(this.controlsText.displayWidth + 18));
+                        this.controlsBg.setPosition(cx, 562);
+                        this.controlsBg.setSize(bgW, 26);
+                        this.controlsBg.updateDisplayOrigin();
+                    }
                 }
                 if (this.highScoreText) {
                     this.highScoreText.x = cx;
-                    this.highScoreText.y = 40;
+                    this.highScoreText.y = 232;
                     sharpenText(this.highScoreText, zoom);
                 }
-                if (this.lbText) {
-                    this.lbText.x = cx;
-                    this.lbText.y = 85;
-                    sharpenText(this.lbText, zoom);
+                if (this.storyPill && this.lbPill) {
+                    const padX = 22;
+                    const pillH = 32;
+                    const gap = 14;
+                    const pillY = 518;
+                    const storyW = Math.ceil(this.storyPill.txt.width + padX);
+                    const lbW = Math.ceil(this.lbPill.txt.width + padX);
+                    const totalW = storyW + gap + lbW;
+                    const storyX = cx - totalW / 2 + storyW / 2;
+                    const lbX = cx + totalW / 2 - lbW / 2;
+
+                    const layoutPill = (pill, x, w) => {
+                        pill.bg.setPosition(x, pillY);
+                        pill.bg.setSize(w, pillH);
+                        pill.bg.updateDisplayOrigin();
+                        if (pill.bg.input && pill.bg.input.hitArea) {
+                            pill.bg.input.hitArea.setSize(w, pillH);
+                        }
+                        pill.txt.setPosition(x, pillY);
+                        sharpenText(pill.txt, zoom);
+                    };
+
+                    layoutPill(this.storyPill, storyX, storyW);
+                    layoutPill(this.lbPill, lbX, lbW);
                 }
             }
 
@@ -1912,6 +2147,9 @@
                 if (this.isStartingGame) return;
                 const lbOverlay = document.getElementById('leaderboard-overlay');
                 if (lbOverlay && lbOverlay.style.display === 'flex') return;
+                const storyDialog = document.getElementById('story-dialog');
+                if (storyDialog && storyDialog.open) return;
+                if (window._storyClosedAt && Date.now() - window._storyClosedAt < 250) return;
                 this.isStartingGame = true;
 
                 // Best-effort landscape orientation lock on mobile browsers that allow it
@@ -3177,8 +3415,9 @@
                 const isMoving = this.body.velocity.length() > 10;
                 const freq = isMoving ? this.bobCfg.moving.freq : this.bobCfg.idle.freq;
                 const amp = isMoving ? this.bobCfg.moving.amp : this.bobCfg.idle.amp;
-                // Use absolute sine for a "Double Dragon" bounce effect
-                this.displayOriginY = this.baseOriginY + Math.abs(Math.sin(this.scene.time.now / freq)) * amp;
+                const scaleY = Math.abs(this.scaleY) || 1;
+                // Use absolute sine for a "Double Dragon" bounce effect (amp in logical world pixels)
+                this.displayOriginY = this.baseOriginY + (Math.abs(Math.sin(this.scene.time.now / freq)) * amp) / scaleY;
             }
         }
 
@@ -3330,6 +3569,7 @@
                 if (musicEngine) musicEngine.playSFX(cfg.sfx);
                 this.isAttacking = true;
                 this.body.setVelocity(0);
+                this.setOrigin(0.5, 0.5);
 
                 let duration = cfg.durationMs;
                 this.attackHitbox.hitEnemies = new Set();
@@ -3894,6 +4134,15 @@
         // Resize handler is managed by Scale.RESIZE in handleResize logic
 
     </script>
+    <dialog id="story-dialog" class="retro-dialog" closedby="any" aria-labelledby="story-title">
+        <h1 class="story-header" id="story-title">OUR STORY</h1>
+        <div class="story-body" id="story-body"></div>
+        <div class="story-disclaimer" id="story-disclaimer"></div>
+        <form method="dialog" class="story-actions">
+            <button type="submit" class="lb-close" id="story-close-btn" autofocus>CLOSE</button>
+        </form>
+    </dialog>
+
     <div id="leaderboard-overlay">
         <div class="leaderboard-modal">
             <div class="lb-header">HALL OF FAME</div>
@@ -4022,6 +4271,67 @@
 
         window.closeLeaderboard = () => {
             document.getElementById('leaderboard-overlay').style.display = 'none';
+        };
+
+        // Story Modal Controls (Native <dialog> with Safari light-dismiss fallback)
+        const storyDialog = document.getElementById('story-dialog');
+        if (storyDialog) {
+            storyDialog.addEventListener('pointerdown', (e) => e.stopPropagation());
+            storyDialog.addEventListener('click', (e) => e.stopPropagation());
+            storyDialog.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+                    e.stopPropagation();
+                }
+            });
+            storyDialog.addEventListener('close', () => {
+                window._storyClosedAt = Date.now();
+            });
+
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                const isOutsideDialog = (e) => {
+                    const r = storyDialog.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                let pressedOutside = false;
+                storyDialog.addEventListener('pointerdown', (e) => {
+                    pressedOutside = isOutsideDialog(e);
+                });
+                storyDialog.addEventListener('pointerup', (e) => {
+                    if (pressedOutside && isOutsideDialog(e)) storyDialog.close();
+                });
+            }
+        }
+
+        window.openStoryModal = () => {
+            if (!storyDialog) return;
+            const storyCfg = (window.GameConfig && window.GameConfig.ui && window.GameConfig.ui.story) || {};
+            const titleEl = document.getElementById('story-title');
+            const bodyEl = document.getElementById('story-body');
+            const disclaimerEl = document.getElementById('story-disclaimer');
+            const closeBtn = document.getElementById('story-close-btn');
+
+            if (titleEl) titleEl.textContent = storyCfg.title || 'OUR STORY';
+            if (bodyEl) {
+                bodyEl.textContent = '';
+                (storyCfg.paragraphs || []).forEach((text) => {
+                    const p = document.createElement('p');
+                    p.textContent = text;
+                    bodyEl.appendChild(p);
+                });
+            }
+            if (disclaimerEl) {
+                disclaimerEl.textContent = storyCfg.disclaimer || '';
+                disclaimerEl.style.display = storyCfg.disclaimer ? 'block' : 'none';
+            }
+            if (closeBtn) closeBtn.textContent = storyCfg.closeBtn || 'CLOSE';
+
+            if (!storyDialog.open) {
+                storyDialog.showModal();
+            }
+        };
+
+        window.closeStoryModal = () => {
+            if (storyDialog && storyDialog.open) storyDialog.close();
         };
     </script>
 </body>

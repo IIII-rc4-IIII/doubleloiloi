@@ -14,7 +14,7 @@ window.GameConfig = {
         },
         "bobbing": {
             "moving": { "freq": 100, "amp": 5 },
-            "idle": { "freq": 400, "amp": 1 }
+            "idle": { "freq": 400, "amp": 2 }
         },
         "attacks": {
             "punch": {
@@ -209,7 +209,7 @@ window.GameConfig = {
             },
             "bobbing": {
                 "moving": { "freq": 100, "amp": 5 },
-                "idle": { "freq": 400, "amp": 1 }
+                "idle": { "freq": 400, "amp": 2 }
             }
         }
     },
@@ -377,7 +377,7 @@ window.GameConfig = {
             ]
         },
         "fonts": {
-            "main": "\"Courier New\", Courier, monospace"
+            "main": "Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace"
         },
         "colors": {
             "primary": "#ffffff",
@@ -391,7 +391,20 @@ window.GameConfig = {
             "instructions": "(TAP SCREEN OR ENTER)",
             "levelSelectLabel": "SELECT STAGE:",
             "controls": "CONTROLS: ARROWS=Move Z=Punch X=Kick C=Throw M=Music P=Pause ESC=Menu",
-            "leaderboardBtn": "[ VIEW LEADERBOARD ]"
+            "storyBtn": "[ STORY ]",
+            "leaderboardBtn": "[ LEADERBOARD ]",
+            "introDelayMs": 900,
+            "introFadeMs": 600
+        },
+        "story": {
+            "title": "OUR STORY",
+            "paragraphs": [
+                "Double Loi Loi is a lighthearted tribute to Melbourne's multicultural food culture and two fine local institutions: Loi Loi and Lam Lam.",
+                "These spots hold a lot of fond memories with friends (one of whom is the hero you're playing). When time to catch up is tight, we keep coming back to places like these because the food is just that good.",
+                "Loi Loi and the original Lam Lam have since closed their doors, but Lam Lam 2 in Northcote is still open and well worth a visit."
+            ],
+            "disclaimer": "Unofficial, non-commercial fan tribute. Not affiliated with Loi Loi or Lam Lam.",
+            "closeBtn": "CLOSE"
         },
         "hud": {
             "scoreLabel": "SCORE: ",

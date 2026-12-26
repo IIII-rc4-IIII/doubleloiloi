@@ -198,6 +198,24 @@
       <p>Everything new in Double Loi Loi, plus the full timeline of how the game evolved from its first prototype to today as each new generation of Gemini models launched.</p>
     </header>
 
+    <!-- v2.1.3 -->
+    <article class="release">
+      <div class="release-header">
+        <h2 class="release-title">✨ v2.1.3: Breathing Animation Fix, &ldquo;Our Story&rdquo; Modal &amp; Instant Cache Revalidation</h2>
+        <div class="release-meta">
+          <span>December 2026</span>
+          <span class="model-badge">🤖 Gemini 4 Neon</span>
+        </div>
+      </div>
+
+      <h3>🥊 Animation &amp; Title Screen Polish</h3>
+      <ul>
+        <li><strong>Restored Idle Breathing &amp; Walking Bounce</strong>: Fixed <code>Entity.applyBobbing()</code> to scale vertical offsets by sprite <code>scaleY</code> so the hero and enemies now visibly breathe when idle (<code>2px</code>) and bounce with the classic <em>Double Dragon</em> stride (<code>5px</code>) instead of rounding away on high-res sprites. Also grounded sprite origin at the start of punches, kicks, and throws.</li>
+        <li><strong>&ldquo;Our Story&rdquo; Modal &amp; Refreshed Title Screen</strong>: Added an in-game <strong><code>[ STORY ]</code></strong> parchment dialog sharing the Melbourne tribute behind Loi Loi and Lam Lam alongside a paired <strong><code>[ LEADERBOARD ]</code></strong> pill, smooth menu intro reveal, sharper high-DPR typography, and a framed controls bar.</li>
+        <li><strong>Instant Hosting Refresh (<code>firebase.json</code>)</strong>: Added <code>Cache-Control: no-cache</code> for <code>/</code> and <code>**/*.html</code> so browsers always revalidate <code>index.html</code> and <code>PATCH_NOTES.html</code> on reload rather than serving hour-old cached pages, with <code>game-config.js?v=26</code>.</li>
+      </ul>
+    </article>
+
     <!-- v2.1.2 -->
     <article class="release">
       <div class="release-header">
