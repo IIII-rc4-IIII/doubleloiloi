@@ -1091,7 +1091,7 @@
                         this.decodedBuffers[trackName] = decoded;
                         return decoded;
                     } catch (err) {
-                        console.warn(`MusicEngine: failed to load track "${trackName}", falling back to 8-bit synth:`, err);
+                        console.warn('MusicEngine: failed to load track "%s", falling back to 8-bit synth:', trackName, err);
                         return null;
                     } finally {
                         delete this.decodingPromises[trackName];
