@@ -3873,7 +3873,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
         import { getFirestore, collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-        import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js';
+        import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js';
 
         // Firebase Project Configuration (zero-secrets):
         // 1. Optional local override via window.GameConfig.firebase (see firebase-config.example.js)
@@ -3904,7 +3904,7 @@
                 }
                 const app = initializeApp(firebaseConfig);
                 initializeAppCheck(app, {
-                    provider: new ReCaptchaV3Provider('6LdDbVEuAAAAAP8grh2hqo6RFBCzmRKrzI6_F1_S'),
+                    provider: new ReCaptchaEnterpriseProvider('6LdDbVEuAAAAAP8grh2hqo6RFBCzmRKrzI6_F1_S'),
                     isTokenAutoRefreshEnabled: true
                 });
                 db = getFirestore(app);
