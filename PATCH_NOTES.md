@@ -8,9 +8,9 @@ Here's everything new in **Double Loi Loi**, plus the full timeline of how the g
 **December 2026** | 🤖 **Model:** *Gemini 4 Neon*
 
 ### 🥊 Animation & Title Screen Polish
-- **Restored Idle Breathing & Walking Bounce**: Fixed `Entity.applyBobbing()` to scale vertical offsets by sprite `scaleY` so the hero and enemies now visibly breathe when idle (`2px`) and bounce with the classic *Double Dragon* stride (`5px`) instead of rounding away on high-res sprites. Also grounded sprite origin at the start of punches, kicks, and throws.
+- **Restored Idle Breathing & Tuned Stride/Rumble**: Fixed `Entity.applyBobbing()` to scale vertical offsets by sprite `scaleY` so the hero visibly breathes when idle (`2px`) and bounces with the classic *Double Dragon* stride (`5px`). Tuned enemies to a subtler staggered walk stride (`2px` with per-enemy phase offsets), gave **Bulldozers** and **Wrecking Balls** a subtle engine rumble instead of hopping, and grounded sprite origin at the start of punches, kicks, and throws.
 - **"Our Story" Modal & Refreshed Title Screen**: Added an in-game **`[ STORY ]`** parchment dialog sharing the Melbourne tribute behind Loi Loi and Lam Lam alongside a paired **`[ LEADERBOARD ]`** pill, smooth menu intro reveal, sharper high-DPR typography, and a framed controls bar.
-- **Instant Hosting Refresh (`firebase.json`)**: Added `Cache-Control: no-cache` for `/` and `**/*.html` so browsers always revalidate `index.html` and `PATCH_NOTES.html` on reload rather than serving hour-old cached pages, with `game-config.js?v=26`.
+- **Instant Hosting Refresh (`firebase.json`)**: Added `Cache-Control: no-cache` for `/` and `**/*.html` so browsers always revalidate `index.html` and `PATCH_NOTES.html` on reload rather than serving hour-old cached pages, with `game-config.js?v=27`.
 
 ---
 

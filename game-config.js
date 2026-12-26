@@ -160,6 +160,10 @@ window.GameConfig = {
                 "grabbable": false,
                 "stunMultiplier": 0.5,
                 "knockbackMultiplier": 0.5,
+                "bobbing": {
+                    "moving": { "freq": 55, "amp": 0.8 },
+                    "idle": { "freq": 70, "amp": 0.5 }
+                },
                 "physics": {
                     "collideWorldBounds": true,
                     "width_pct": 0.55,
@@ -178,6 +182,10 @@ window.GameConfig = {
                 "grabbable": false,
                 "stunMultiplier": 0.5,
                 "knockbackMultiplier": 0.5,
+                "bobbing": {
+                    "moving": { "freq": 55, "amp": 0.8 },
+                    "idle": { "freq": 70, "amp": 0.5 }
+                },
                 "physics": {
                     "collideWorldBounds": true,
                     "width_pct": 0.55,
@@ -208,8 +216,8 @@ window.GameConfig = {
                 "offset_y_pct": 0.2
             },
             "bobbing": {
-                "moving": { "freq": 100, "amp": 5 },
-                "idle": { "freq": 400, "amp": 2 }
+                "moving": { "freq": 160, "amp": 2 },
+                "idle": { "freq": 450, "amp": 1 }
             }
         }
     },

@@ -31,7 +31,7 @@
     <meta property="og:description" content="A retro arcade defense brawler celebrating Melbourne's vibrant food culture. Defend beloved local institutions from the construction mob!">
     <meta property="og:image" content="https://doubleloiloi.web.app/assets/menu_background_loiloi.png">
     <meta property="og:type" content="website">
-    <script src="game-config.js?v=26"></script>
+    <script src="game-config.js?v=27"></script>
     <script>document.title = window.GameConfig.display.title || "Double Loi Loi";</script>
     <link rel="icon" type="image/png" href="assets/Punch.png?v=4">
     <style>
@@ -3407,6 +3407,7 @@
 
                 this.displayOriginY = this.height * 0.5;
                 this.baseOriginY = this.height * 0.5;
+                this.bobPhase = 0;
                 this.isFrenzy = false;
             }
 
@@ -3416,8 +3417,9 @@
                 const freq = isMoving ? this.bobCfg.moving.freq : this.bobCfg.idle.freq;
                 const amp = isMoving ? this.bobCfg.moving.amp : this.bobCfg.idle.amp;
                 const scaleY = Math.abs(this.scaleY) || 1;
+                const phase = this.bobPhase || 0;
                 // Use absolute sine for a "Double Dragon" bounce effect (amp in logical world pixels)
-                this.displayOriginY = this.baseOriginY + (Math.abs(Math.sin(this.scene.time.now / freq)) * amp) / scaleY;
+                this.displayOriginY = this.baseOriginY + (Math.abs(Math.sin((this.scene.time.now / freq) + phase)) * amp) / scaleY;
             }
         }
 
@@ -3849,7 +3851,8 @@
 
                 this.config = config;
                 this.physicsCfg = config.physics || aiCfg.physics;
-                this.bobCfg = aiCfg.bobbing;
+                this.bobCfg = config.bobbing || aiCfg.bobbing;
+                this.bobPhase = Math.random() * Math.PI * 2;
                 this.type = type;
                 this.aiConfig = aiCfg;
 

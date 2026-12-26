@@ -210,9 +210,9 @@
 
       <h3>🥊 Animation &amp; Title Screen Polish</h3>
       <ul>
-        <li><strong>Restored Idle Breathing &amp; Walking Bounce</strong>: Fixed <code>Entity.applyBobbing()</code> to scale vertical offsets by sprite <code>scaleY</code> so the hero and enemies now visibly breathe when idle (<code>2px</code>) and bounce with the classic <em>Double Dragon</em> stride (<code>5px</code>) instead of rounding away on high-res sprites. Also grounded sprite origin at the start of punches, kicks, and throws.</li>
+        <li><strong>Restored Idle Breathing &amp; Tuned Stride/Rumble</strong>: Fixed <code>Entity.applyBobbing()</code> to scale vertical offsets by sprite <code>scaleY</code> so the hero visibly breathes when idle (<code>2px</code>) and bounces with the classic <em>Double Dragon</em> stride (<code>5px</code>). Tuned enemies to a subtler staggered walk stride (<code>2px</code> with per-enemy phase offsets), gave <strong>Bulldozers</strong> and <strong>Wrecking Balls</strong> a subtle engine rumble instead of hopping, and grounded sprite origin at the start of punches, kicks, and throws.</li>
         <li><strong>&ldquo;Our Story&rdquo; Modal &amp; Refreshed Title Screen</strong>: Added an in-game <strong><code>[ STORY ]</code></strong> parchment dialog sharing the Melbourne tribute behind Loi Loi and Lam Lam alongside a paired <strong><code>[ LEADERBOARD ]</code></strong> pill, smooth menu intro reveal, sharper high-DPR typography, and a framed controls bar.</li>
-        <li><strong>Instant Hosting Refresh (<code>firebase.json</code>)</strong>: Added <code>Cache-Control: no-cache</code> for <code>/</code> and <code>**/*.html</code> so browsers always revalidate <code>index.html</code> and <code>PATCH_NOTES.html</code> on reload rather than serving hour-old cached pages, with <code>game-config.js?v=26</code>.</li>
+        <li><strong>Instant Hosting Refresh (<code>firebase.json</code>)</strong>: Added <code>Cache-Control: no-cache</code> for <code>/</code> and <code>**/*.html</code> so browsers always revalidate <code>index.html</code> and <code>PATCH_NOTES.html</code> on reload rather than serving hour-old cached pages, with <code>game-config.js?v=27</code>.</li>
       </ul>
     </article>
 
