@@ -31,7 +31,7 @@
     <meta property="og:description" content="A retro arcade defense brawler celebrating Melbourne's vibrant food culture. Defend beloved local institutions from the construction mob!">
     <meta property="og:image" content="https://doubleloiloi.web.app/assets/menu_background_loiloi.png">
     <meta property="og:type" content="website">
-    <script src="game-config.js?v=20"></script>
+    <script src="game-config.js?v=21"></script>
     <script>document.title = window.GameConfig.display.title || "Double Loi Loi";</script>
     <link rel="icon" type="image/png" href="assets/Punch.png?v=4">
     <style>
@@ -3251,7 +3251,8 @@
                 const grabRadiusSq = 60 * 60; // 60px radius
 
                 enemies.getChildren().forEach(e => {
-                    if (e.active && e.state !== 'STUNNED' && e.state !== 'THROWN') {
+                    const isGrabbable = !e.config || e.config.grabbable !== false;
+                    if (e.active && isGrabbable && e.state !== 'STUNNED' && e.state !== 'THROWN') {
                         const dSq = Phaser.Math.Distance.BetweenPointsSquared({ x: grabX, y: grabY }, { x: e.x, y: e.y });
                         if (dSq < grabRadiusSq && !targetEnemy) {
                             targetEnemy = e;
@@ -3404,7 +3405,7 @@
                             if (targetEnemy.active) {
                                 targetEnemy.y = endY;
                                 targetEnemy.body.setEnable(true);
-                                targetEnemy.takeDamage(50 * dmgMult, throwDir * 100);
+                                targetEnemy.takeDamage(50 * dmgMult, 100);
                             }
                         }
                     });
@@ -3656,8 +3657,14 @@
                     this.setTint(Number(config.tint));
                 }
 
+                if (this.stunTimer) {
+                    this.stunTimer.remove();
+                    this.stunTimer = null;
+                }
+
                 this.state = 'WALK_TO_RESTAURANT';
                 this.attackTimer = 0;
+                this.aggroTimeout = 0;
 
                 this.body.setBounce(this.aiConfig.knockback.bounce);
                 this.body.setDrag(this.aiConfig.knockback.drag);
@@ -3784,6 +3791,10 @@
 
                 // 4. Handle Death
                 if (willDie) {
+                    if (this.stunTimer) {
+                        this.stunTimer.remove();
+                        this.stunTimer = null;
+                    }
                     this.scene.enemiesKilledInWave++;
 
                     // Enemy Killed Progress
@@ -3800,15 +3811,38 @@
                     this.setActive(false).setVisible(false);
                     this.body.setEnable(false);
                 } else {
-                    // Stun & Physics Knockback Logic
+                    // Stun & Physics Knockback Logic (respecting per-type resistance & aggro config)
+                    const stunMult = (this.config && this.config.stunMultiplier !== undefined) ? this.config.stunMultiplier : 1;
+                    const kbMult = (this.config && this.config.knockbackMultiplier !== undefined) ? this.config.knockbackMultiplier : 1;
+                    const stunMs = Math.round(this.aiConfig.chase.stunDurationMs * stunMult);
+                    const aggroMs = (this.config && this.config.aggroDurationMs !== undefined)
+                        ? this.config.aggroDurationMs
+                        : (this.aiConfig.chase.aggroDurationMs || 0);
+
+                    if (this.stunTimer) {
+                        this.stunTimer.remove();
+                        this.stunTimer = null;
+                    }
+
                     this.state = 'STUNNED';
-                    this.body.setVelocity(knockbackX * dir, 0);
-                    this.scene.time.delayedCall(this.aiConfig.chase.stunDurationMs, () => {
-                        if (this.active) {
+                    this.body.setVelocity(knockbackX * kbMult * dir, 0);
+
+                    const recoverFromStun = () => {
+                        this.stunTimer = null;
+                        if (!this.active || this.state === 'THROWN') return;
+                        if (aggroMs > 0) {
                             this.state = 'CHASE_PLAYER';
-                            this.aggroTimeout = this.scene.time.now + this.aiConfig.chase.aggroDurationMs;
+                            this.aggroTimeout = this.scene.time.now + aggroMs;
+                        } else {
+                            this.state = 'WALK_TO_RESTAURANT';
                         }
-                    });
+                    };
+
+                    if (stunMs > 0) {
+                        this.stunTimer = this.scene.time.delayedCall(stunMs, recoverFromStun);
+                    } else {
+                        recoverFromStun();
+                    }
                 }
             }
         }

@@ -157,6 +157,9 @@ window.GameConfig = {
                 "scale": 0.20,
                 "killScore": 600,
                 "texture": "bulldozer",
+                "grabbable": false,
+                "stunMultiplier": 0.5,
+                "knockbackMultiplier": 0.5,
                 "physics": {
                     "collideWorldBounds": true,
                     "width_pct": 0.55,
@@ -172,6 +175,9 @@ window.GameConfig = {
                 "scale": 0.26,
                 "killScore": 5000,
                 "texture": "wrecking_ball",
+                "grabbable": false,
+                "stunMultiplier": 0.5,
+                "knockbackMultiplier": 0.5,
                 "physics": {
                     "collideWorldBounds": true,
                     "width_pct": 0.55,
@@ -187,7 +193,7 @@ window.GameConfig = {
                 "range": 50
             },
             "chase": {
-                "aggroDurationMs": 3000,
+                "aggroDurationMs": 0,
                 "stunDurationMs": 300
             },
             "knockback": {

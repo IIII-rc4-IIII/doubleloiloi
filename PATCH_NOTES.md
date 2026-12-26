@@ -4,6 +4,16 @@ Here's everything new in **Double Loi Loi**, plus the full timeline of how the g
 
 ---
 
+## 🚜 v2.1.2: Relentless Siege AI & Heavy Vehicle Resistance
+**December 2026** | 🤖 **Model:** *Gemini 4 Neon*
+
+### ⚔️ Smarter, Tougher Storefront Defense
+- **Relentless Restaurant Targeting**: Enemies no longer get distracted chasing the player for 3 seconds after taking a hit—once hit-stun ends, they march straight back for the storefront (and hitting an attacker already at the door doesn't reset its 2-second swing timer), making **Kick** knockback and **Throw** positioning matter far more.
+- **Heavy Siege Vehicle Resistance**: **Bulldozers** and **Wrecking Ball** bosses now shrug off 50% of hit-stun and knockback and cannot be grapple-thrown—pressing **Throw** next to one cleanly skips the grab and fires a homing **Spring Roll** instead (or grabs a nearby worker).
+- **Combat Polish**: Cancelled overlapping stun timers on rapid hits and fixed knockback direction when grapple-throwing enemies to the left, with `game-config.js?v=21` cache-busting.
+
+---
+
 ## 🎸 v2.1.1: Main Theme Remix Upgrade
 **December 2026** | 🤖 **Models:** *Gemini 4 Neon & Lyria*
 
