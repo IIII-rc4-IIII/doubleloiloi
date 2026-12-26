@@ -79,15 +79,17 @@ This was my first time using **Phaser** (a lightweight browser game engine), and
 
 For the full version-by-version log, check out [PATCH_NOTES.md](PATCH_NOTES.md).
 
-## 💡 Lessons for Hobbyists
+## 💡 What I Learned Making This
 
-If you're new to building apps or games with AI, here are the practical habits that made this project stick over a full year:
+A few things I picked up keeping a side project going for a full year:
 
-1. **Start ugly and playable.** Getting coloured boxes moving on screen on day one gives you something real to react to. Art, sound, and polish are much easier once the core loop is fun.
-2. **Keep your settings out of your code.** Moving every number (health, speed, drop rates, wave size, stage details) into `game-config.js` meant I could tune the feel of the game in seconds without risking bugs in the engine.
-3. **Don't try to nail everything in version one.** Earlier models were great for getting a working prototype off the ground. Later models handled the trickier polish: consistent pixel art across 4 stages, responsive mobile screens, music crossfades, and security hardening.
-4. **Test on a real phone early.** A game that feels great with a keyboard can be awkward with thumbs. Fixing portrait layout, tap targets, and accidental restarts took real hands-on testing.
-5. **Lock things down before sharing publicly.** Even a fun hobby project with a public high-score board will eventually attract spam. Adding strict score rules and bot protection keeps the leaderboard fair without making the app complicated.
+1. **Start ugly and get it playable.** Getting coloured boxes moving on day one gave me something real to play with straight away. Once the core loop was fun, coming back to add art, music, and new stages was the easy part.
+2. **Keep settings separate from code.** Moving every number (health, speed, drop rates, waves, stage layouts) into `game-config.js` let me tune how the game felt in seconds without breaking the engine.
+3. **Leave the hard polish for later.** Earlier Gemini models got the first playable build off the ground. Coming back as newer models landed let me tackle what I couldn't pull off at the start: consistent pixel art across 4 stages, clean mobile layouts, music crossfades, and proper security.
+4. **Generated art still needs cleanup.** Getting good pixel art out of image models was only half the job. Normalising sprite sizes, trimming white halos around edges, and lining up hitboxes with doorways and vehicles is what stopped it from feeling clunky.
+5. **Audio does a lot of heavy lifting.** Starting with simple browser-generated 8-bit beeps gave the game instant energy with zero audio files to manage. Upgrading later to Lyria 16-bit tracks with boss crossfades (while keeping the old synth as a fallback) took the feel to another level.
+6. **Test on an actual phone early.** The game felt great on a keyboard, then felt clunky the second I tried it with thumbs. Sorting out portrait mode, tap targets, accidental restarts, and iOS Safari audio quirks took real playtesting on my own phone.
+7. **Put guardrails on anything public.** Once I put a shared high-score board online and prepped the repo for GitHub, I kept credentials out of Git, added strict score rules and bot checks, and wired up automated security scans with [Semgrep](https://semgrep.dev/) (free for up to 10 repos / contributors).
 
 ## 🕹️ Controls
 
