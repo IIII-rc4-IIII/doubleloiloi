@@ -8,7 +8,7 @@ These spots hold a lot of fond memories with my friends (one of whom is the main
 
 In the game, waves of over-eager developers, construction crews, bulldozers, and wrecking balls are closing in on the strip. Your job is to hold the line outside on the street and inside the dining rooms using punches, kicks, close-range throws, and heat-seeking spring rolls.
 
-This repo is also my longest-running AI build project. I've evolved it over a full year (December 2025 to December 2026) across multiple generations of Gemini models. If you're a hobbyist curious about what it looks like to build and steadily level up a real app with AI, this README walks through how it came together in plain English.
+This repo is also my longest-running AI build project. I've evolved it over a full year (December 2025 to December 2026) across multiple generations of Gemini models. If you're a hobbyist curious about what it looks like to build and steadily level up a real app with AI, this README walks through how it came together.
 
 <p align="center">
   <img src="docs/screenshots/title-stage-select.png" alt="Double Loi Loi title screen and 4-stage selector" width="540">
@@ -136,7 +136,7 @@ The game works completely offline out of the box. The Hall of Fame leaderboard s
 ## 🗂️ What's in This Repo
 
 - **`index.html`** | The entire game engine, menus, combat loop, audio player, and responsive mobile layout in one readable file.
-- **`game-config.js`** | Plain-English tuning sheet for player stats, enemy types, wave difficulty, stage layouts, and *Daily Pixel* newspaper copy.
+- **`game-config.js`** | Editable tuning sheet for player stats, enemy types, wave difficulty, stage layouts, and *Daily Pixel* newspaper copy.
 - **`assets/`** | Pixel-art fighters, enemies, power-ups, 4 stage backdrops, ruined aftermath photos, and the two Lyria arcade music tracks (`music_main.mp3`, `music_boss.mp3`).
 - **`PATCH_NOTES.md` & `PATCH_NOTES.html`** | Full player-facing changelog and complete AI model timeline.
 - **`docs/screenshots/`** | Live gameplay screenshots used in this README.
