@@ -22,8 +22,8 @@ Relentless gentrification and a runaway construction boom are threatening Melbou
 - **Arcade Combat System**: Quick punches, heavy knockback kicks, close-range grapple throws, and homing spring roll projectiles.
 - **Dynamic AI**: Enemies switch between besieging the restaurant and chasing the player, scaling across waves with boss battles every 5 waves.
 - **Power-Ups**: Collect Soy Sauce (Frenzy), Beer (Bonus Points), or Hammers (Repair) dropped during the brawl.
-- **8-Bit Audio**: Custom real-time Web Audio synthesis engine playing classic retro arcade beat-'em-up melodies and sound effects.
-- **Global Leaderboard**: High-score system powered by Firebase Firestore.
+- **Arcade Soundtrack & 8-Bit SFX**: Lyria-generated 16-bit main and boss battle themes with automatic Web Audio crossfades on every 5th boss wave, real-time Web Audio combat SFX, and automatic fallback to a procedural 8-bit pentatonic synth.
+- **Global Leaderboard**: High-score Hall of Fame powered by Cloud Firestore, protected by strict Firestore security rules, Firebase App Check (reCAPTCHA Enterprise), and Firebase Hosting HTTP security headers.
 
 ## 🕹️ Controls
 
@@ -67,8 +67,10 @@ The game runs completely standalone locally without Firebase—the leaderboard s
 ## 🛠️ Project Structure
 - `index.html`: Main game logic, scenes, audio engine, and responsive UI.
 - `game-config.js`: Centralized balance, stage definitions, enemy stats, and configuration settings.
-- `assets/`: Game sprites, stage backgrounds, and textures.
+- `assets/`: Game sprites, stage backgrounds, textures, and arcade soundtrack MP3s (`music_main.mp3`, `music_boss.mp3`).
+- `PATCH_NOTES.md` / `PATCH_NOTES.html`: Full player-facing changelog and AI model evolution history.
 - `firestore.rules`: Cloud Firestore security rules for the leaderboard.
+- `firebase.json`: Firebase Hosting config and HTTP security headers.
 - `firebase-config.example.js` / `.firebaserc.example`: Optional templates for connecting your own Firebase project.
 
 ## 📜 License
