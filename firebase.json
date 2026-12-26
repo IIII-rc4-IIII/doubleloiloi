@@ -8,6 +8,7 @@
             "**/.*",
             "**/.*/**",
             "**/node_modules/**",
+            "docs/**",
             "tools/**",
             "run_game.sh",
             "test_hitbox.js",

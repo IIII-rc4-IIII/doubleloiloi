@@ -1,83 +1,154 @@
 # Double Loi Loi
 
-👉 **[Play Double Loi Loi Live](https://doubleloiloi.web.app)**
+**[Play Double Loi Loi Live](https://doubleloiloi.web.app)**
 
-A high-energy arcade defense brawler built with Phaser 4. A celebration of Melbourne's vibrant multicultural food culture—and the iconic neighborhood Chinese and Vietnamese institutions that anchor its dining strips. Defend these beloved local staples from waves of over-eager developers and construction crews using your martial arts skills, close-range grapple throws, and heat-seeking spring rolls!
+An arcade defence brawler built with Phaser 4, created as a lighthearted tribute to Melbourne's multicultural food culture and two favourite local restaurants: **Loi Loi** and **Lam Lam**.
 
-![Double Loi Loi](assets/menu_background_loiloi.png)
+These spots hold a lot of fond memories with my friends (one of whom is the main character in the game). When we have limited free time to catch up and socialise, we keep coming back to places like these because the food is just that good. Loi Loi has since closed its doors (as did the original Lam Lam), but [Lam Lam 2](https://maps.app.goo.gl/YBdYwUHjxwtsURCC6) is still open and well worth a visit if you're in Melbourne.
 
-## 🎮 Game Overview
+In the game, waves of over-eager developers, construction crews, bulldozers, and wrecking balls are closing in on the strip. Your job is to hold the line outside on the street and inside the dining rooms using punches, kicks, close-range throws, and heat-seeking spring rolls.
 
-- **Genre**: Defense Brawler / Single-Screen Beat 'em Up
-- **Engine**: Phaser 4 (v4.0.0)
-- **Tech Stack**: HTML5, Vanilla JavaScript, CSS3, Web Audio API
-- **Platforms**: Desktop & Mobile (Optimized for both landscape & portrait)
+This repo is also my longest-running AI build project. I've evolved it over a full year (December 2025 to December 2026) across multiple generations of Gemini models. If you're a hobbyist curious about what it looks like to build and steadily level up a real app with AI, this README walks through how it came together in plain English.
 
-## 🍜 Narrative
-Relentless gentrification and a runaway construction boom are threatening Melbourne's beloved neighborhood dining strips! Waves of developers, construction workers, bulldozers, and wrecking balls are besieging local food institutions like **Loi Loi** and **Lam Lam**. As the protector of Melbourne's food culture, you must repel the oncoming crews—both outside on the street and inside the dining rooms—to keep these iconic neighborhood spots standing!
+<p align="center">
+  <img src="docs/screenshots/title-stage-select.png" alt="Double Loi Loi title screen and 4-stage selector" width="540">
+</p>
 
-## ✨ Features
+## 🍜 Inside the Game
 
-- **4 Playable Stages**: Battle outside and inside both **Loi Loi** and **Lam Lam**.
-- **Arcade Combat System**: Quick punches, heavy knockback kicks, close-range grapple throws, and homing spring roll projectiles.
-- **Dynamic AI**: Enemies switch between besieging the restaurant and chasing the player, scaling across waves with boss battles every 5 waves.
-- **Power-Ups**: Collect Soy Sauce (Frenzy), Beer (Bonus Points), or Hammers (Repair) dropped during the brawl.
-- **Arcade Soundtrack & 8-Bit SFX**: Lyria-generated 16-bit main and boss battle themes with automatic Web Audio crossfades on every 5th boss wave, real-time Web Audio combat SFX, and automatic fallback to a procedural 8-bit pentatonic synth.
-- **Global Leaderboard**: High-score Hall of Fame powered by Cloud Firestore, protected by strict Firestore security rules, Firebase App Check (reCAPTCHA Enterprise), and Firebase Hosting HTTP security headers.
+- **4 Playable Stages:** Defend both the street and the dining room at **Loi Loi** and **Lam Lam**.
+- **Simple, Punchy Combat:** Quick punches, knockback kicks, and a dual-purpose Throw button (grab and hurl enemies up close, or fire a homing spring roll from a distance).
+- **Escalating Waves & Bosses:** Tradies, traffic controllers, jackhammer crews, speedy developers, and bulldozers ramp up every wave, with giant **Wrecking Ball** bosses dropping every 5th wave.
+- **Power-Ups:** Grab dropped **Soy Sauce** (speed and double damage frenzy), **Beer** (bonus points), or **Hammers** (repair the restaurant).
+- **Custom 16-Bit Soundtrack:** A looping main arcade theme that automatically crossfades into a high-tempo boss track on every 5th wave, backed by crisp retro sound effects.
+- **Satirical Game Over Editions:** Lose a stage and you get a custom front page of *The Daily Pixel* covering the disaster for that exact restaurant.
+- **Works on Desktop & Phone:** Full keyboard support on desktop, plus a portrait-friendly mobile layout that keeps the whole street visible above the touch controls.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/gameplay-loiloi-outside.png" alt="Street brawl outside Loi Loi with homing spring roll and soy sauce drop" width="100%">
+      <br><sub><b>Loi Loi (Outside):</b> Homing spring roll mid-flight, soy sauce pickup, and live cooldown gauge.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/gameplay-lamlam-inside.png" alt="Dining room battle inside Lam Lam with kick combo and pickups" width="100%">
+      <br><sub><b>Lam Lam (Inside):</b> Holding the dining room line with knockback kicks, beer, and repair hammers.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/boss-wave-wrecking-ball.png" alt="Wave 5 Wrecking Ball boss fight outside Lam Lam 2" width="100%">
+      <br><sub><b>Wave 5 Boss Fight:</b> The Wrecking Ball rolls into Northcote as the boss soundtrack kicks in.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/game-over-daily-pixel.png" alt="The Daily Pixel newspaper Game Over screen" width="100%">
+      <br><sub><b>The Daily Pixel:</b> Every stage has its own front-page disaster story if the restaurant falls.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-portrait.png" alt="Double Loi Loi mobile portrait layout inside Loi Loi with virtual D-Pad and action buttons" width="320">
+  <br><sub><b>Mobile Portrait Mode (Loi Loi Inside):</b> The full stage stays in view while the D-Pad, action buttons, and quick controls sit cleanly below and above.</sub>
+</p>
+
+## 🤖 Built Across a Year of Gemini Models
+
+Double Loi Loi didn't start as a polished 4-stage arcade game. It started in December 2025 as coloured placeholder boxes moving around a single web page.
+
+Over 12 months, I kept coming back to the project in **Antigravity** whenever a new Gemini model landed. Each jump in model capability made a different kind of upgrade practical, moving from "just get a prototype working" to clean structure, smooth performance, multi-stage artwork, mobile polish, custom music, and real security.
+
+### Why Phaser Was a Big Help
+
+This was my first time using **Phaser** (a lightweight browser game engine), and it turned out to be really friendly to work with.
+
+- **Zero setup friction:** The entire game runs directly from one HTML file and one settings file in the browser. No compilers, no bundlers, and no wrestling with build tools.
+- **Fast feedback loop:** Change a rule, refresh the browser tab, and immediately feel how it plays.
+- **Easy to pair with AI:** Phaser's structure (scenes, sprites, physics, animations) is clean and readable, which made it straightforward to learn as I went and easy for Gemini to reason about across hundreds of edits.
+
+### How the Game Evolved (Dec 2025 to Dec 2026)
+
+| Release | Date | Models Used | What Changed & What Became Possible |
+| :--- | :--- | :--- | :--- |
+| **v1.0** | Dec 2025 | Gemini 2.5 + Nano Banana (Image Gen) | Turned coloured boxes into a real playable game. Added the first Loi Loi street scene, custom pixel-art characters, synthesised 8-bit music and sound effects, *The Daily Pixel* game-over screen, mobile buttons, and an online high-score board. |
+| **v1.1** | Dec 2025 - Jan 2026 | Gemini 3.0 | Separated all the tuning numbers (health, speed, damage, waves, text) into one clean settings file (`game-config.js`) so I could adjust gameplay without breaking the code. Added the classic *Double Dragon* walk bounce and automated safety checks. |
+| **v1.2** | Feb 2026 | Gemini 3.1 | Upgraded to Phaser 4 and made the game feel smooth on both big monitors and small phone screens. Reworked enemies and projectiles to be reused behind the scenes instead of constantly created and deleted, eliminating mid-fight stutter. |
+| **v1.3** | May 2026 | Gemini 3.5 / 3.1 + Image Gen | Levelled up combat feel. Made the Throw button smart (grapple enemies up close, launch a spinning heat-seeking spring roll at range), created Wrecking Ball boss artwork, and fixed how enemies walk toward the front doorway. |
+| **v2.0** | Oct - Nov 2026 | Gemini 4 Argon, Gemini 3.8 Flash & Gemini 3.1 Flash Image | Expanded from 1 street to 4 full stages (outside and inside both Loi Loi and Lam Lam) with custom disaster newspapers, new enemies, escalating boss waves, a spring roll cooldown gauge, a redesigned portrait phone layout, and locked-down leaderboard rules. |
+| **v2.1 - v2.1.1** | Dec 2026 | Gemini 4 Neon & Lyria | Replaced the synthesised 8-bit beeps with a full 16-bit Lyria arcade soundtrack (*Winner Takes The Alley*) plus a dedicated boss theme that crossfades in on Wave 5, 10, and beyond. Added bot protection and strict browser security rules for public hosting. |
+
+For the full version-by-version log, check out [PATCH_NOTES.md](PATCH_NOTES.md).
+
+## 💡 Lessons for Hobbyists
+
+If you're new to building apps or games with AI, here are the practical habits that made this project stick over a full year:
+
+1. **Start ugly and playable.** Getting coloured boxes moving on screen on day one gives you something real to react to. Art, sound, and polish are much easier once the core loop is fun.
+2. **Keep your settings out of your code.** Moving every number (health, speed, drop rates, wave size, stage details) into `game-config.js` meant I could tune the feel of the game in seconds without risking bugs in the engine.
+3. **Don't try to nail everything in version one.** Earlier models were great for getting a working prototype off the ground. Later models handled the trickier polish: consistent pixel art across 4 stages, responsive mobile screens, music crossfades, and security hardening.
+4. **Test on a real phone early.** A game that feels great with a keyboard can be awkward with thumbs. Fixing portrait layout, tap targets, and accidental restarts took real hands-on testing.
+5. **Lock things down before sharing publicly.** Even a fun hobby project with a public high-score board will eventually attract spam. Adding strict score rules and bot protection keeps the leaderboard fair without making the app complicated.
 
 ## 🕹️ Controls
 
-### Desktop
-- **Arrow Keys**: Move
-- **Z**: Punch
-- **X**: Kick
-- **C**: Throw (Grapple throw up close / Spring Roll at range)
-- **M**: Toggle Music
-- **P**: Pause
-- **ESC**: Exit to Menu
-- **Enter**: Start / Restart
+| Action | Desktop (Keyboard) | Mobile (Touch) |
+| :--- | :--- | :--- |
+| **Move** | Arrow Keys | Virtual D-Pad (bottom left) |
+| **Punch** | `Z` | `PUNCH` button |
+| **Kick** | `X` | `KICK` button |
+| **Throw / Spring Roll** | `C` | `THROW` button (shows recharge ring) |
+| **Mute Music** | `M` | Top `MUSIC` button |
+| **Pause** | `P` | Top `PAUSE` button |
+| **Back to Stage Select** | `ESC` | Top `EXIT` button |
+| **Start / Restart** | `Enter` | Tap screen / Restart button |
 
-### Mobile
-- **Virtual D-Pad**: Move (Left side)
-- **Action Buttons**: PUNCH, KICK, THROW (Right side)
-- **Top HUD Buttons**: Pause, Music Mute, Exit
+## 🚀 Run & Tinker Locally
 
-## 🚀 Getting Started
+You don't need Node, npm, or any build tools to run the game on your own computer.
 
-### Prerequisites
-To run the game locally, you need a local web server (browser security policies block loading ES modules via `file://`).
-
-### Running Locally
-1. Clone the repository.
-2. Start the local server using the included helper script:
+1. Download or clone this repository.
+2. Open a terminal in the project folder and start the tiny local web server:
    ```bash
    ./run_game.sh
    ```
-   *(Or manually run `python3 -m http.server 8000` and open `http://localhost:8000`.)*
+   *(On Windows, or if you prefer doing it manually, run `python3 -m http.server 8000` and open `http://localhost:8000` in your browser.)*
 
-### Firebase Setup (Optional)
-The game runs completely standalone locally without Firebase—the leaderboard simply stays offline until configured.
+> **Why can't I just double-click `index.html`?** Modern browsers block local web pages from loading extra scripts and assets directly from your hard drive as a security precaution. Running a 1-line local server solves that in a second.
 
-- **On Firebase Hosting (Recommended)**: No credentials are needed in the repository. Deploy to your own Firebase project (copy `.firebaserc.example` to `.firebaserc` locally) and the game automatically initializes via Firebase Hosting's reserved `/__/firebase/init.json` endpoint.
-- **Self-Hosting / Local Leaderboard Testing**:
-  1. Create a project at [Firebase Console](https://console.firebase.google.com/) and enable **Firestore Database** with a `highscores` collection.
-  2. Deploy the security rules in `firestore.rules` to validate score submissions.
-  3. Either serve locally via `firebase serve` (which exposes `/__/firebase/init.json` automatically), or copy `firebase-config.example.js` to a gitignored `firebase-config.js` with your own web app config.
+### Want to Experiment? Try Changing `game-config.js`
 
-## 🛠️ Project Structure
-- `index.html`: Main game logic, scenes, audio engine, and responsive UI.
-- `game-config.js`: Centralized balance, stage definitions, enemy stats, and configuration settings.
-- `assets/`: Game sprites, stage backgrounds, textures, and arcade soundtrack MP3s (`music_main.mp3`, `music_boss.mp3`).
-- `PATCH_NOTES.md` / `PATCH_NOTES.html`: Full player-facing changelog and AI model evolution history.
-- `firestore.rules`: Cloud Firestore security rules for the leaderboard.
-- `firebase.json`: Firebase Hosting config and HTTP security headers.
-- `firebase-config.example.js` / `.firebaserc.example`: Optional templates for connecting your own Firebase project.
+Open `game-config.js` in any text editor, tweak a number, save, and refresh your browser:
+
+- Make your hero super fast by raising `player.baseStats.speed` (default `200`).
+- Remove the spring roll cooldown by lowering `player.projectiles.spring_roll.cooldownMs` (default `3000` ms).
+- Start a massive brawl on Wave 1 by changing `level.waves.initial.count` (default `5`).
+
+<details>
+<summary><b>Optional: Connect Your Own Online Leaderboard (Firebase)</b></summary>
+
+The game works completely offline out of the box. The Hall of Fame leaderboard simply stays offline until you connect your own free Firebase project.
+
+- **Deploying to Firebase Hosting:** Copy `.firebaserc.example` to `.firebaserc` locally with your project ID and deploy. No API keys need to be saved in the repo because Firebase Hosting supplies them automatically at runtime.
+- **Testing the leaderboard locally:** Create a Firebase project, enable **Firestore Database** with a `highscores` collection, deploy the validation rules in `firestore.rules`, and either run `firebase serve` or copy `firebase-config.example.js` to a local `firebase-config.js` file.
+
+</details>
+
+## 🗂️ What's in This Repo
+
+- **`index.html`** | The entire game engine, menus, combat loop, audio player, and responsive mobile layout in one readable file.
+- **`game-config.js`** | Plain-English tuning sheet for player stats, enemy types, wave difficulty, stage layouts, and *Daily Pixel* newspaper copy.
+- **`assets/`** | Pixel-art fighters, enemies, power-ups, 4 stage backdrops, ruined aftermath photos, and the two Lyria arcade music tracks (`music_main.mp3`, `music_boss.mp3`).
+- **`PATCH_NOTES.md` & `PATCH_NOTES.html`** | Full player-facing changelog and complete AI model timeline.
+- **`docs/screenshots/`** | Live gameplay screenshots used in this README.
+- **`run_game.sh`** | One-command helper script to launch the game locally.
+- **`firestore.rules` & `firebase.json`** | Leaderboard validation rules and web hosting security settings.
 
 ## 📜 License
-This project is licensed under the **PolyForm Noncommercial License 1.0.0**. 
 
-It is **free for personal and non-commercial use**. Commercial use (intended for or directed towards commercial advantage or monetary compensation) is strictly prohibited. See the [LICENSE](LICENSE) file for the full legal text.
+Licensed under the **PolyForm Noncommercial License 1.0.0**.
+
+It's free for personal, educational, and non-commercial use. Commercial use is prohibited. See [LICENSE](LICENSE) for the full text.
 
 ## ⚠️ Disclaimer
-**Double Loi Loi** is an unofficial, non-commercial fan tribute and lighthearted parody created in celebration of Melbourne's multicultural food culture and beloved neighborhood restaurants. This project is not affiliated with, endorsed by, or sponsored by Loi Loi, Lam Lam, or any other real-world restaurant or business. All depictions of storefronts, interiors, and events are fictionalized and made in good fun; any restaurant names and likenesses remain the property of their respective owners.
 
+**Double Loi Loi** is an unofficial, non-commercial fan tribute and lighthearted parody celebrating Melbourne's multicultural food culture and beloved local restaurants. It isn't affiliated with, endorsed by, or sponsored by Loi Loi, Lam Lam, or any other real-world business. All depictions of storefronts, interiors, and events are fictionalised and made in good fun. All restaurant names and likenesses remain the property of their respective owners.
